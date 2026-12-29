@@ -1,0 +1,14 @@
+{
+  "name": "ezai-tiktok-video-auto-studio",
+  "version": "1.0.0-rc.3",
+  "license": "MIT",
+  "engines": {"node": ">=22"},
+  "private": true,
+  "scripts": {
+    "start": "node ezai.mjs hello",
+    "doctor": "node ezai.mjs doctor",
+    "test": "node --test \"test/*.mjs\"",
+    "check": "node src/check.mjs",
+    "release": "node src/release.mjs"
+  }
+}

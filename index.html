@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>EZAI · TikTok / Video Auto Studio with Muse</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--paper:#f7f7f2;--ink:#1b2030;--dim:#575f70;--blue:#2946cd;--line:#d6d8dd;--mist:#e9edff;--white:#fff;--red:#e46043;--mono:Consolas,"Courier New",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{color:inherit;font:inherit}
+button,a{touch-action:manipulation;cursor:pointer}
+button{padding:0;background:none;border:none;line-height:1.25}
+button,a.btn{transition:color .15s,background .15s}
+button:disabled{opacity:.45;cursor:default}
+a{color:var(--blue);text-underline-offset:4px}
+:focus-visible{outline:3px solid #c77308;outline-offset:4px}
+:where(h1,h2,h3,p,figure,fieldset,pre){margin:0}
+h1,h2,h3{line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(36px,4vw,56px);letter-spacing:-.05em;font-weight:650}
+:lang(zh) h1{letter-spacing:-.035em}
+h2{font-size:24px;letter-spacing:-.03em}
+h3{font-size:17px}
+p{color:var(--dim);line-height:1.6}
+svg{vertical-align:middle}
+.icon{width:19px;height:19px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.wrap{max-width:1256px;margin:auto;padding-inline:clamp(18px,5vw,64px)}
+header{border-bottom:1px solid var(--line)}
+.bar,.line,.actions,nav,.brand,.btn,.text,.chip,.links{display:flex;align-items:center;gap:12px}
+.bar{min-height:82px;gap:24px}
+.brand{gap:9px;font-weight:800;font-size:24px;letter-spacing:-.045em}
+.brand svg{width:34px}
+nav{margin:auto;height:82px;gap:24px}
+nav button{color:var(--dim);font-size:15px;font-weight:600;height:100%;border-bottom:3px solid transparent;padding:3px 2px 0}
+nav button[aria-current=page]{color:var(--blue);border-color:var(--blue)}
+nav button:hover,.text:hover{color:#142d9f}
+.actions,.links,.line{flex-wrap:wrap}
+.btn{gap:8px;justify-content:center;border-radius:9px;min-height:42px;padding:11px 17px;background:var(--blue);color:white;font-size:15px;font-weight:600;text-decoration:none}
+.btn:hover:not(:disabled){background:#1d36a9}
+.btn.secondary{color:var(--ink);background:transparent;border:1px solid var(--line)}
+.btn.secondary:hover{background:var(--white)}
+#language{font-size:14px;gap:6px;font-weight:600;display:flex;align-items:center;min-height:42px;padding:4px}
+.text{color:var(--blue);font-size:15px;font-weight:600;gap:7px;min-height:38px}
+main{min-height:calc(100vh - 185px);padding-block:clamp(36px,5vw,68px)}
+.eyebrow,.chip,.folio{font:600 12px/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.eyebrow{color:var(--blue);margin-bottom:13px;display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:24px;height:2px;background:currentColor}
+.start{display:grid;grid-template-columns:1.24fr 1fr;gap:clamp(30px,6vw,90px);align-items:center}
+.start h1{font-size:clamp(46px,5vw,70px);letter-spacing:-.066em;line-height:1.06}
+.start h1:lang(zh){font-size:clamp(36px,4vw,58px);letter-spacing:-.05em;line-height:1.3}
+em{font-family:Georgia,"Microsoft YaHei",serif;font-weight:500;color:var(--blue);letter-spacing:-.06em}
+em:lang(zh){font-style:normal;font-weight:700;letter-spacing:inherit}
+.lead{margin-top:17px;font-size:17px;max-width:54ch}
+.steps{padding:0;list-style:none;margin:27px 0 0}
+.steps li{border-top:1px solid var(--line);padding:18px 0 17px;display:flex;gap:18px;align-items:flex-start}
+.steps li:last-child{padding-bottom:0}
+.steps section{flex:1}
+.steps p,.helper,footer,.note,.steps details{font-size:14px}
+.steps h3{line-height:1.5;margin-bottom:4px}
+.num{display:grid;place-content:center;width:28px;height:28px;border:1px solid #bfc7ee;border-radius:50%;color:var(--blue);font:600 13px var(--mono)}
+details{margin-top:7px}
+summary{color:var(--blue);cursor:pointer;font-weight:600}
+details p{margin-top:6px}
+.greet{display:flex;align-items:center;justify-content:space-between;margin-top:13px;border:1px solid #c6cff9;background:#edf0ff;padding:6px 6px 6px 18px;border-radius:12px;gap:8px}
+.greet code{font:600 20px var(--mono);color:var(--blue)}
+.poster{min-width:0}
+.poster svg{display:block;width:100%;height:auto;border-radius:12px}
+.poster figcaption,footer{display:flex;gap:16px;align-items:center;justify-content:space-between}
+.poster figcaption{margin-top:13px;color:var(--dim);font-size:13px}
+.poster figcaption span:last-child{text-align:right}
+.folio{white-space:nowrap}
+footer{border-top:1px solid var(--line);padding-block:23px;color:var(--dim);flex-wrap:wrap}
+footer .line{gap:8px}
+.title{justify-content:space-between;margin-bottom:30px;gap:20px}
+.title p{margin-top:11px;max-width:67ch}
+.empty{display:grid;place-items:center;padding:clamp(30px,8vw,88px) 20px;border:1px dashed #b6baca;border-radius:16px;text-align:center;gap:14px}
+.empty>.icon{height:60px;width:60px;background:var(--mist);color:var(--blue);padding:14px;border-radius:50%}
+.empty p{max-width:50ch}
+.empty .actions{margin-top:4px;justify-content:center}
+.box,.job{background:white;border:1px solid var(--line);border-radius:15px;padding:24px;min-width:0;overflow-wrap:anywhere}
+.cast{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.person{display:flex;align-items:center;gap:18px;margin-bottom:19px}
+.person h2{margin:7px 0}
+.profile{background:var(--paper);border-radius:10px;padding:14px;margin-bottom:14px}
+.profile dl{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.profile dt,.profile dd{margin:0;font-size:14px}
+.profile dt{color:var(--dim)}
+.profile dd{margin-top:3px;font-weight:600}
+.profile .missing{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.profile .line{gap:6px;margin-top:7px}
+.profile .line span{font-size:13px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:white}
+.profile .helper strong{color:var(--ink)}
+.photo{display:grid;place-items:center;background:var(--mist);color:var(--blue);width:88px;aspect-ratio:4/5;border-radius:9px;overflow:hidden;flex:none}
+.photo .icon{width:28px;height:28px}
+.photo img{width:100%;height:100%;object-fit:cover;min-height:0}
+.room{width:56px;aspect-ratio:4/3}
+.scene{border-top:1px solid var(--line);padding-block:12px;flex-wrap:nowrap}
+.scene button{margin-left:auto;flex-shrink:0}
+.chip{display:inline-flex;gap:7px;padding:4px 10px;border-radius:6px;background:var(--mist);color:var(--blue);letter-spacing:.03em}
+.dim{background:#f0f1f4;color:var(--dim)}
+.review,.paused,.check,.uncertain,.identity{background:#fff1d8;color:#8a4f00}
+.done{background:#d8f2e8;color:#106348}
+.job{display:grid;grid-template-columns:1fr .85fr 1fr;align-items:center;gap:18px;margin-bottom:12px}
+.job h3{margin:4px 0}
+.job .folio{color:var(--dim)}
+.job .chip{margin-bottom:4px}
+.job .links{justify-content:end;font-size:14px}
+.job .links .btn{font-size:14px;min-height:36px;padding:7px 10px}
+.note{padding:14px 16px;background:var(--mist);color:#213b9e;border-radius:8px;margin-block:14px}
+.brief{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(295px,1fr);align-items:start;gap:28px}
+fieldset{padding:0;border:0;min-width:0}
+fieldset+fieldset{margin-top:20px}
+legend{font-weight:650;padding:0 0 9px}
+legend span{display:inline-block;margin-right:10px;color:var(--blue);font:600 14px var(--mono)}
+.choices{display:flex;flex-wrap:wrap;gap:7px}
+.choices label{position:relative;cursor:pointer;display:inline-flex;max-width:100%}
+.choices input{position:absolute;opacity:0;width:1px;height:1px}
+.choices span{display:block;border:1px solid var(--line);padding:8px 13px;border-radius:8px;font-size:14px;overflow-wrap:anywhere}
+.choices input:checked+span{background:var(--mist);border-color:var(--blue);color:var(--blue);box-shadow:inset 0 0 0 .5px var(--blue)}
+.choices input:focus-visible+span{outline:3px solid #c77308;outline-offset:2px}
+.choices label:hover span{border-color:var(--blue)}
+.decisions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.decisions span{width:100%;padding:12px}
+.decisions b{display:flex;gap:8px;align-items:center;font-size:15px}
+.decisions b::before{content:'';width:14px;height:14px;border:1px solid #80889b;border-radius:50%;background:white}
+.decisions input:checked+span b::before{border-color:currentColor;background:currentColor;box-shadow:inset 0 0 0 3px white}
+.decisions small{display:block;font-size:14px;color:var(--dim);margin-top:5px}
+.decisions input:checked+span small{color:inherit}
+.steps .text{margin-top:8px;font-size:14px}
+textarea,select,input[type=text]{display:block;width:100%;padding:10px 12px;background:white;border:1px solid #bcc0ca;border-radius:8px;font-size:15px;resize:vertical}
+.helper,fieldset input[type=text],fieldset select{margin-top:8px}
+.attach{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:14px}
+input[type=checkbox]{accent-color:var(--blue);width:17px;height:17px}
+.preview{background:#17234a;color:white;position:sticky;top:24px;border:none}
+.preview pre{white-space:pre-wrap;font:15px/1.75 "Segoe UI","Microsoft YaHei",sans-serif;margin:20px 0}
+.preview .eyebrow{color:#b8c7ff}
+.preview p{color:#d2dbff}
+.preview .btn{width:100%;background:white;color:#17234a;margin-top:20px}
+.preview .btn:hover:not(:disabled){background:var(--mist)}
+.preview .text,.preview .text:hover{margin-top:12px;color:white;font-weight:400;text-decoration:underline;text-underline-offset:4px}
+.preview .helper{margin-top:15px}
+dialog{max-width:min(460px,90%);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:25px}
+dialog::backdrop{background:#11193070}
+dialog textarea{margin:15px 0}
+#toast:not(:empty){position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#182449;color:white;padding:13px 20px;font-size:15px;border-radius:10px;z-index:5;max-width:90%;width:max-content;box-shadow:0 5px 20px #18244924}
+[hidden]{display:none!important}
+@media(max-width:920px){
+ .bar{gap:15px}nav{gap:15px}.bar .btn{padding-inline:12px}
+ .start{gap:26px}.start h1{font-size:44px}.start h1:lang(zh){font-size:35px}
+ .lead{font-size:16px}.steps li{gap:11px}.job{grid-template-columns:1fr 1fr}
+ .job .links{justify-content:start;grid-column:1/-1}
+ .brief{grid-template-columns:1fr minmax(260px,.8fr);gap:16px}
+}
+@media(max-width:760px){
+ .bar{flex-wrap:wrap;gap:0;padding-top:10px;justify-content:space-between}
+ nav{order:3;flex-basis:100%;height:50px;gap:24px;margin:3px 0 0}
+ .start,.brief{grid-template-columns:minmax(0,1fr);gap:28px}
+ .start h1{font-size:clamp(36px,8vw,55px)}
+ .start h1:lang(zh){font-size:clamp(30px,7vw,48px)}
+ .poster svg{aspect-ratio:1.58;object-fit:cover}.poster{max-width:500px;justify-self:center;width:100%}
+ .poster figcaption{margin-top:9px}.preview{position:static}
+ .box,.job{padding:18px}.title{margin-bottom:22px}
+ .greet{padding-left:12px}.greet .btn{font-size:14px;padding-inline:12px}
+}
+@media(max-width:460px){
+ .brand{font-size:20px;gap:6px}.brand svg{width:28px}
+ .bar .btn{font-size:14px;min-height:38px;padding:9px;gap:4px}
+ .bar .actions{gap:7px}#language .icon{display:none}
+ .choices:has(label:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .choices:has(label:nth-child(4)) span{width:100%;text-align:center;padding-inline:4px}
+ .decisions{grid-template-columns:1fr;gap:6px}
+ .decisions span{padding:9px 12px}
+ .profile{padding:12px}
+ .profile dl{gap:7px}
+ .profile dt,.profile dd{font-size:13px}
+ nav{justify-content:space-between;gap:8px}nav button{font-size:14px}
+ .job{grid-template-columns:1fr;gap:12px}.steps li{gap:10px}.steps .num{width:25px;height:25px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap bar">
+  <button class="brand" data-view="start" aria-label="EZAI">
+    <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#2946cd"/><path d="M8 8h21l-4 6H8zm0 9h15l-4 5H8zm0 8h20v3H8z" fill="white"/><path d="M25 16l6 4-6 4z" fill="#ffc276"/></svg>EZAI
+  </button>
+  <nav></nav>
+  <div class="actions"><button id="language"></button><button class="btn" data-view="brief" id="start-brief"></button></div>
+ </div>
+</header>
+<div class="wrap">
+ <main tabindex="-1"></main>
+ <footer></footer>
+</div>
+<dialog><p id="manual"></p><textarea rows="8" aria-labelledby="manual" readonly></textarea><button class="btn" id="close"></button></dialog>
+<div id="toast" role="status"></div>
+<noscript>Enable JavaScript to see this local studio. 请启用 JavaScript 后重新打开本地工作室。</noscript>
+<template id="scene-art">
+<svg viewBox="0 0 480 564" role="presentation" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#668ee9"/><stop offset=".8" stop-color="#f7c9af"/></linearGradient>
+  <linearGradient id="wall" x2=".8" y2=".4"><stop stop-color="#fbddbd"/><stop offset="1" stop-color="#f7b385"/></linearGradient>
+  <linearGradient id="shade" x2="1" y2=".4"><stop stop-color="#2332a5"/><stop offset=".9" stop-color="#425cdb"/></linearGradient>
+  <filter id="grain"><feTurbulence baseFrequency=".61" numOctaves="3" stitchTiles="stitch"/></filter>
+ </defs>
+ <rect width="480" height="564" fill="url(#wall)"/>
+ <path d="M0 0h318L239 136V399L0 532Z" fill="#5268d2"/>
+ <path d="M240 207 384 0h96v192L240 357z" fill="#ffe8bb"/>
+ <path d="M255 360 480 206v18L253 392Z" fill="#ffdea4"/>
+ <path d="M0 461 240 396l240 8v160H0" fill="#9f7798"/>
+ <path d="M0 460 248 396l232 10-171 98L0 527Z" fill="#f3a67b"/>
+ <path d="M0 536 480 430v30L0 562Z" fill="#fac489"/>
+ <path d="m212 398 43 1L3 499H0v-19z" fill="#ce8290"/>
+ <path d="m0 0 237 0-1 361L0 451Z" fill="#222e91"/>
+ <path d="M0 0h217v349L0 426Z" fill="url(#sky)"/>
+ <circle cx="138" cy="153" r="51" fill="#fff3bb"/>
+ <path d="M0 217c75-14 116 25 217-27v159L0 426Z" fill="#afb0e5"/>
+ <path d="M0 274c80 18 138-37 217-40v115L0 426Z" fill="#7a82d8"/>
+ <path d="M0 325v-72h40v21h22v19h16v-37h42v-19h20v44h33v-11h36v94L0 425Z" fill="#555bc0"/>
+ <path d="M0 307h59v42h11v-13h39v-34h44v-11h24v31h40v30L0 426Z" fill="#353aa8"/>
+ <path d="M0 206 227 180v10L0 219ZM76 0h13v412H76Z" fill="#172269"/>
+ <path d="M0 429 217 350l20 12L0 453Z" fill="#233899"/>
+ <path d="M173 0h90l-4 43-24 138 20 221-52 6-7-25 15-196z" fill="#4055c4"/>
+ <path d="M198 0h27l1 151 12 229-14 24 2-234Z" fill="#2e36a5"/>
+ <path d="M248 0h21l-26 199 23 192-13 15-14-196Z" fill="#222d94"/>
+ <path d="M325 0h9v143h-9z" fill="#483979"/>
+ <path d="M369 0h3v163h-3z" fill="#732f39"/>
+ <path d="M300 180q9-45 72-45 52 0 58 45Z" fill="#de4f31"/>
+ <ellipse cx="365" cy="180" rx="65" ry="7" fill="#fff2cc"/>
+ <path d="M340 178q20 43 44 0Z" fill="#fff4c3"/>
+ <path d="M343 137 360 121h26l12 18Z" fill="#af3838"/>
+ <path d="M332 0h148v3H332" fill="#ffdaa4"/>
+ <path d="M284 275h196v184L210 438v-88q1-32 49-30 2-45 25-45Z" fill="#182573"/>
+ <path d="M280 273Q262 274 254 323l1 39 225 23V265Z" fill="url(#shade)"/>
+ <path d="M223 367 480 384v23L224 389Z" fill="#526dde"/>
+ <path d="M300 303q17-12 50-19l29 57-47 22Z" fill="#ef6c44"/>
+ <path d="m333 358 20-45-2-27 32 54Z" fill="#c14441"/>
+ <path d="m411 290 43-3 26 24v47l-73 7Z" fill="#ffc878"/>
+ <path d="M215 341q0-27 25-27 31 0 31 27v92l-54-7Z" fill="#394dc4"/>
+ <path d="M228 433h7v22h-7zm183 19h8v23h-8z" fill="#111e68"/>
+ <path d="M470 446 176 495 480 535v29H314L41 491l191-48Z" fill="#392c81"/>
+ <ellipse cx="320" cy="500" rx="104" ry="19" fill="#232269"/>
+ <path d="M314 403h12v100h-12z" fill="#242461"/>
+ <ellipse cx="320" cy="417" rx="115" ry="25" fill="#ad3634"/>
+ <ellipse cx="320" cy="411" rx="115" ry="25" fill="#fd7340"/>
+ <path d="M349 400v15h28q12 0 12-15Zm39 2q17-2 2 11" fill="#fff4d6" stroke="#fff4d6" stroke-width="4"/>
+ <path d="M-8 156Q42 278 72 468m-16-95q-1-98 103-123M41 307Q50 215 12 200M64 426Q80 322 190 314M-20 366q105 4 98 130" fill="none" stroke="#152154" stroke-width="5"/>
+ <g fill="#152154">
+  <path d="M48 287Q2 271 0 198q72 11 48 89m8 43q3-92 117-87-12 62-117 87m21 57q13-78 119-76-15 60-119 76M42 366Q4 372-6 289q54 15 48 77m19 35q75-57 119 3-76 30-119-3m6 38Q-5 455-14 381q33-4 81 58M0 169q22-51 86-80-4 80-86 80"/>
+  <path d="M14 432h108l-14 98H26Z"/>
+ </g>
+ <rect width="480" height="564" filter="url(#grain)" opacity=".13" style="mix-blend-mode:multiply"/>
+ <path d="M24 53V24h29m374 0h29v29m0 458v29h-29m-374 0H24v-29" fill="none" stroke="white" stroke-width="2"/>
+ <g font-family="Consolas,monospace" font-size="12" letter-spacing="1.2" fill="#fff">
+  <rect x="38" y="39" width="79" height="26" rx="4" fill="#151b3b"/>
+  <circle cx="51" cy="52" r="4" fill="#ff7658"/><text x="62" y="56">CAM 01</text>
+  <text x="440" y="520" text-anchor="end">00:00:08:12</text>
+ </g>
+</svg>
+</template>
+<script src="./workspace/dashboard.js"></script>
+<script id="model">
+'use strict';
+const list = rows => Array.isArray(rows) ? rows.filter(row => row && typeof row === 'object') : [];
+const text = value => typeof value === 'string' ? value.trim() : '';
+const clean = value => text(value).replace(/[\r\n\t]+/g, ' ');
+const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function localPath(value, image=false) {
+  const path = text(value).replaceAll('\\', '/').replace(/^\.\//, '');
+  if (!path || /[%:?<>"|*\x00-\x1f]/.test(path) || path.split('/').some(part => !part || /[. ]$/.test(part))) return '';
+  const ext = image ? /\.(png|jpg|jpeg|webp|bmp|gif)$/i : /\.(mp4|mov|mkv|webm|m4v|avi)$/i;
+  return ext.test(path) ? './' + path.split('/').map(encodeURIComponent).join('/') : '';
+}
+function fresh() {
+  return {actor:'', outfit:'', setting:'', look:'', guide:'', retry:'', notes:'',
+    outfitDetail:'', settingDetail:'', outfitAttach:false, settingAttach:false};
+}
+function briefModel(data, cast, t) {
+  const actor = cast.find(c => c.id === data.actor && c.ready === true);
+  const names = {
+    actor:t('Character','出演人物'),outfit:t('Outfit','服装'),setting:t('Setting','场景'),
+    look:t('Review the outfit in the setting','亲自查收定妆照'),guide:t('Review the motion guide','亲自查收动态白模'),
+    retry:t('Allow automatic retries','允许自动重做'),notes:t('Special requests','其他特殊要求')
+  };
+  const yesNo = {yes:t('Yes','是'),no:t('No','否')};
+  const answer = value => value === 'yes' || value === 'no' ? yesNo[value] : '';
+  const mode = {
+    custom:t('Specify','有指定'), auto:t('No preference','无指定'),
+    source:t('Follow source','沿用原视频'), random:t('Random','随机')
+  };
+  function describe(field) {
+    if (data[field] !== 'custom') return Object.hasOwn(mode,data[field]) ? mode[data[field]] : '';
+    const detail = [clean(data[field+'Detail']), data[field+'Attach'] && t('I’ll attach a reference in Codex','我会在 Codex 里附参考图')].filter(Boolean);
+    return detail.length ? mode.custom+' · '+detail.join(' · ') : '';
+  }
+  const values = {
+    actor:actor ? clean(actor.id)+' · '+clean(actor.name) : '',
+    outfit:describe('outfit'), setting:describe('setting'),
+    look:answer(data.look), guide:answer(data.guide), retry:answer(data.retry),
+    notes:text(data.notes) || t('None','无')
+  };
+  const missing = Object.keys(names).filter(key => !values[key]);
+  const body = Object.keys(names).map((key,i) => (i+1)+'. '+names[key]+t(': ','：')+(values[key] || '…')).join('\n');
+  return {names, mode, yesNo, body, missing};
+}
+</script>
+<script>
+'use strict';
+const $ = selector => document.querySelector(selector);
+const data = window.EZAI || {};
+const cast = list(data.characters).filter(c => clean(c.id)).map(c=>({...c,ready:c.ready===true && c.bodyReady===true}));
+const jobs = list(data.jobs);
+const active = jobs.filter(j => !['done','cancelled'].includes(j.status)).length;
+const slots = Math.max(0,3-active);
+let lang = ['en','zh'].includes(data.language) ? data.language : navigator.language.startsWith('zh') ? 'zh' : 'en';
+let view = jobs.length ? 'jobs' : cast.length ? 'cast' : 'start';
+let draft = fresh(), timer;
+const t = (en,zh) => lang==='zh' ? zh : en;
+const h = escapeHTML;
+const icon = key => {
+  const path = {
+    globe:'M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0m0 0h20M12 2q-9 10 0 20 9-10 0-20Z',
+    copy:'M8 8h13v13H8zM4 16H3V3h13v1',plus:'M4 12h16M12 4v16',
+    cast:'M7 7a5 5 0 1 0 10 0A5 5 0 1 0 7 7M3 22a9 8 0 0 1 18 0',
+    jobs:'M2 5h20v15H2zM10 9l5 3-5 4z',
+    home:'M3 10l9-7 9 7v11H3zM10 21v-8h4v8',
+    file:'M2 6h7l2 2h11v12H2Z',arr:'M5 12h14m-6-6 6 6-6 6',
+    refresh:'M21 10a9 9 0 1 0-1 7M21 4v7h-7'
+  };
+  return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${path[key]}"/></svg>`;
+};
+const action = (label,attrs,glyph='plus',cls='btn') => `<button class="${cls}" ${attrs}>${icon(glyph)}${label}</button>`;
+const title = (kicker,name,desc,button='') => `<div class="line title"><div><div class="eyebrow">${kicker}</div><h1>${name}</h1><p>${desc}</p></div>${button}</div>`;
+const greeting = () => t('hello','你好');
+const helpLink = () => t(
+  '<a href="./USER-GUIDE.md" target="_blank" rel="noopener noreferrer">User guide</a>',
+  '<a href="./使用说明.md" target="_blank" rel="noopener noreferrer">使用说明</a>'
+);
+function welcome(){
+  const steps = [
+    [t('Unzip the studio','解压工作室'),t('Keep the entire folder together. This is where your characters and finished clips will live.','把整个文件夹解压到方便长期保存的位置。人物和作品都会留在这里。')],
+    [t('Open the folder in Codex','在 Codex 中打开文件夹'), t('Choose the folder that contains this page, then start a chat.','选择包含本页的文件夹，打开一个新对话。'),
+      `<details><summary>${t('Need to install Codex?','还没安装 Codex？')}</summary><p>${t('Get the Windows desktop app from OpenAI, sign in and have your Muse account ready. No Git setup or Muse API key required.','从 OpenAI 官方获取 Windows 版 Codex 桌面应用，安装并登录。准备好 Muse 账号，无需安装 Git 或配置 Muse API 密钥。')}</p></details>`],
+    [t('Send this greeting in Codex','把这句问候发到 Codex'), t('Codex checks your setup and detects Edge and Chrome. It uses the only available browser, asks you to choose if both work, or guides you through installation if neither is available.','Codex 会检查环境并自动检测 Edge 和 Chrome。只有一个可用就用它，两个都能用就请你选，都不可用时会引导安装。'),
+      `<div class="greet"><code>${greeting()}</code>${action(t('Copy greeting','复制问候语'),'data-copy="greeting"','copy')}</div>
+       <p class="helper">${t('Sign in to Muse in the selected browser. This studio keeps using that browser. You can start a profile with just a description.','在选定的浏览器里登录 Muse，本次工作室会一直使用该浏览器。没有照片也可以先用文字建档。')}</p>
+       <div class="text">${icon('file')}${helpLink()}</div>`]
+  ];
+  return `<div class="start"><section>
+    <div class="eyebrow">TikTok / Video Auto Studio with Muse</div>
+    <h1>${t('Start with <em>hello.</em>','从一句<em>你好</em>开始。')}</h1>
+    <p class="lead">${t('Create a character, give them a home and film your next short with a familiar face.','创建角色，搭一个家，让同一个人出现在不同短片里。')}</p>
+    <ol class="steps">${steps.map(([name,desc,extra=''],i)=>`<li><span class="num">${i+1}</span><section><h3>${name}</h3><p>${desc}</p>${extra}</section></li>`).join('')}</ol>
+    </section><figure class="poster">${$('#scene-art').innerHTML}
+    <figcaption><span class="folio">SCENE 01</span><span>${t('Scene sketch · Living room at dusk','场景示意 · 黄昏时的客厅')}</span></figcaption></figure></div>`;
+}
+function photo(path, room=false){
+  const url=localPath(path,true);
+  return `<span class="photo${room?' room':''}">${url ? `<img alt="" src="${h(url)}" loading="lazy">` : icon(room?'home':'cast')}</span>`;
+}
+const createCharacter = () => action(t('Copy character request','复制建档请求'),'data-copy="character"','copy');
+function missingViews(c) {
+  const viewLabels = {
+    faceFront:t('Head · front','头部正面'), faceSide:t('Head · side','头部侧面'), faceBack:t('Head · back','头部背面'),
+    fullFront:t('Full body · front','全身正面'), fullSide:t('Full body · side','全身侧面'), fullBack:t('Full body · back','全身背面'),
+    torso:t('Torso','躯干'), arms:t('Arms','手臂'), hands:t('Hands','手部'), legs:t('Legs','腿部'), feet:t('Feet','足部')
+  };
+  if(!Array.isArray(c.bodyMissing))return [];
+  return Object.entries(viewLabels).filter(([key])=>c.bodyMissing.includes(key)).map(([,name])=>name);
+}
+function progress(c){
+  const missing=missingViews(c);
+  if(c.bodyReady===undefined)return '<p>'+t('Recheck body references in Codex and refresh this page.','请在 Codex 里重新核对身体参考，再刷新本页。')+'</p>';
+  const count=Number.isSafeInteger(c.dailyCount) && c.dailyCount>=0 ? c.dailyCount : null;
+  const items=[
+    [t('Identity','人物身份'),c.approved===true?t('Approved','已确认'):c.approved===false?t('Pending','待确认'):'—'],
+    [t('Body references','身体参考'),c.bodyReady===true?t('Verified','已核验'):missing.length?t(missing.length+' missing','缺 '+missing.length+' 项'):c.bodyReady===false?t('Pending','待核验'):'—'],
+    [t('Daily photos','生活照'),count===null?'—':count+' / 10']
+  ];
+  return `<div class="profile">
+    <dl>${items.map(([name,value])=>`<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>
+    ${missing.length?`<div class="missing"><p class="helper"><strong>${t('Still needed','还缺这些参考')}</strong></p>
+      <div class="line">${missing.map(label=>`<span>${label}</span>`).join('')}</div>
+      <p class="helper">${t('Send what you have in Codex. You can add the rest later or ask Muse to create the missing views. Generation may use credits.','在 Codex 里先发手头有的照片。其余可以稍后补交，也可以请 Muse 补图，生成可能消耗额度。')}</p></div>`:''}
+  </div>`;
+}
+function profileRequest(c) {
+  const id=clean(c.id);
+  if(c.bodyReady===undefined&&!Array.isArray(c.bodyMissing))return t('Check the saved body references and refresh the dashboard for ','请重新核对已存身体参考并刷新人物看板，人物编号为 ')+id;
+  if(c.ready===true)return t('Help me create a recurring setting for ','请帮我搭建常住场景，人物编号为 ')+id;
+  const missing=missingViews(c);
+  const lines=[t(`Resume character ${id} using the saved references.`,`请继续为 ${id} 建档，保留现有资料。`)];
+  if(c.approved===false)lines.push(t('Show me one portrait for approval.','请先让我确认一张人物预览。'));
+  if(missing.length)lines.push(t(
+    `Check which references still need to be supplied or generated. My list shows ${missing.join(', ')}.`,
+    `请核对还需上传或补图的项目。当前显示缺少${missing.join('、')}。`));
+  if(c.bodyReady===true && Number.isSafeInteger(c.dailyCount) && c.dailyCount>=0 && c.dailyCount<10)
+    lines.push(t(`Check prior requests before we finish the remaining ${10-c.dailyCount} daily photos.`,
+      `还差 ${10-c.dailyCount} 张生活照，请先核对之前的任务。`));
+  return lines.join('\n');
+}
+function empty(key){
+  const people=key==='cast';
+  return `<div class="empty">${icon(key)}
+    <h2>${people?t('Build your first character','建立第一个人物档案'):t('Ready for your first clip?','准备好拍第一条了吗？')}</h2>
+    <p>${people?t('Paste the request into Codex. Upload any photos you have or start with a description. Missing photos can be added later.','把建档请求粘贴到 Codex。有多少照片就先发多少，没有照片也可以用文字建档，之后再补。'):t('Pick a character and send the brief to Codex. You can send your source clip or motion guide later.','选好人物，把任务单发给 Codex。原视频或动态白模可以稍后再发。')}</p>
+    <div class="actions">${people?createCharacter():action(t('Write a brief','填写任务单'),'data-view="brief"')}
+    ${action(t('Setup steps','查看入门步骤'),'data-view="start"','arr','text')}</div></div>`;
+}
+function characters(){
+  const header=title(t('Studio / Library','工作室 / 档案'),t('Characters','人物库'),
+    t('Use a saved room to keep the same windows, light and furniture across clips.','复用角色的常住场景，让不同短片里的窗户、光线和陈设保持一致。'),cast.length?createCharacter():'');
+  if (!cast.length) return header+empty('cast');
+  return header+`<div class="cast">${cast.map((c,i)=>`<article class="box">
+    <div class="person">${photo(c.photo)}<div>
+    <span class="folio">${h(c.id)}</span><h2>${h(c.name)}</h2>
+    <span class="chip ${c.ready===true?'done':'dim'}">${c.ready===true?t('Ready','可用'):t('Draft','草稿')}</span>
+    </div></div>
+    ${progress(c)}
+    ${list(c.scenes).map((room,j)=>`<div class="scene line">${photo(room.photo,true)}
+     <span>${h(room.name)}</span>
+     ${c.ready===true?action(t('Use room','用这个场景'),`data-use="${i}" data-room="${j}"`,'arr','text'):''}</div>`).join('')}
+    <div class="actions">${c.ready===true?action(t('Use character','选用角色'),`data-use="${i}"`,'arr','btn secondary'):''}
+    ${action(c.ready===true?t('Copy scene request','复制建场景请求'):t('Copy resume request','复制续建请求'),`data-copy="profile" data-index="${i}"`,'copy','text')}</div>
+    </article>`).join('')}</div>`;
+}
+function jobList(){
+  const stages={look:t('Outfit preview','定妆照'),guide:t('Motion guide','动态白模'),video:t('Character video','真人视频'),music:t('Source music','原片配乐'),done:t('Delivery','交付')};
+  const statuses={ready:t('Ready','待制作'),submitted:t('Submitted','已提交'),review:t('Review','待查收'),paused:t('Paused','已暂停'),done:t('Saved','已保存'),waiting:t('Waiting','等待中'),check:t('Verify','待核对'),
+    identity:t('Check face','待核对人脸'),uncertain:t('Check receipt','待查原单'),accepted:t('Approved','已确认'),cancelled:t('Cancelled','已取消')};
+  const header=title(t('Studio / Production','工作室 / 制作'),t('Jobs & videos','任务与作品'),
+    t('Listed in submission order. Refresh to load the latest local snapshot.','按接单顺序展示。刷新页面即可读取最新的本地记录。'),
+    action(t('Refresh','刷新'),'id="refresh"','refresh','btn secondary'));
+  if (!jobs.length) return header+empty('jobs');
+  function link(file,label,cls=''){
+    const url=localPath(file);
+    return url?`<a target="_blank" rel="noopener noreferrer" class="${cls}" href="${h(url)}">${label}</a>`:'';
+  }
+  return header+`<p class="note">${capacity()}</p>`+jobs.map(j=>{
+    const status = Object.hasOwn(statuses,j.status) ? j.status : 'check';
+    const stage = Object.hasOwn(stages,j.stage) ? stages[j.stage] : t('Preparation','准备中');
+    return `<article class="job"><div><span class="folio">${h(j.id)} · ${h(j.character)}</span><h3>${h(j.title || j.id)}</h3></div>
+      <div><span class="chip ${status}">${statuses[status]}</span><p class="helper">${stage}${j.attempt?' · v'+h(j.attempt):''}</p></div>
+      <div class="links">${link(j.source,t('Source','原片'))||`<span class="helper">${t('No source','无原片')}</span>`}
+      ${link(j.guide,t('Guide','白模'))}
+      ${status==='done'?link(j.final,t('Play video','播放成片'),'btn')||t('Check file','请核对文件'):''}</div></article>`;
+  }).join('');
+}
+function capacity(){
+  return slots ? t(`${slots} of 3 project slots available. Muse may queue generations. `,`3 个任务名额还剩 ${slots} 个。实际并发取决于 Muse。`)
+    : t('All 3 slots are occupied. Keep your draft here until a slot is free.','3 个名额已满。请留好草稿，等任务完成后再提交。');
+}
+function brief(){
+  const header=title(t('Studio / Preproduction','工作室 / 开拍准备'),t('Production brief','制作任务单'),
+    t('Send this brief to Codex first. Your source clip or motion guide can follow later. Make an explicit choice for each review and retry option. Copying never starts a job.','可以先把任务单发给 Codex，稍后再发原视频或动态白模。两项查收和自动重做都要亲自选「是」或「否」。复制不会启动制作。'));
+  const ready=cast.filter(c=>c.ready===true);
+  if (!ready.length) return header+(cast.length?`<div class="empty">${icon('cast')}<h2>${t('Finish a character first','请先完成一个人物档案')}</h2>${action(t('View drafts','查看人物草稿'),'data-view="cast"','arr')}</div>`:empty('cast'));
+  const m=briefModel(draft,cast,t);
+  function group(i,key,body,help=''){
+    return `<fieldset><legend><span>0${i}</span>${m.names[key]}${key==='notes'?t(' (optional)','（选填）'):''}</legend>${body}${help?`<p class="helper">${help}</p>`:''}</fieldset>`;
+  }
+  function options(key,items){
+    return `<div class="choices">${items.map(([value,label])=>`<label><input type="radio" name="${key}" value="${h(value)}" ${draft[key]===value?'checked':''}><span>${h(label)}</span></label>`).join('')}</div>`;
+  }
+  function choice(key,yes,no){
+    const help = {yes,no};
+    return `<div class="choices decisions">${Object.entries(m.yesNo).map(([value,label])=>
+      `<label><input type="radio" name="${key}" value="${value}" required ${draft[key]===value?'checked':''}>
+       <span><b>${label}</b><small>${help[value]}</small></span></label>`).join('')}</div>`;
+  }
+  function detail(key){
+    const items=options(key,Object.entries(m.mode));
+    if(draft[key]!=='custom')return items;
+    const rooms=key==='setting'?list(ready.find(c=>c.id===draft.actor)?.scenes):[];
+    const hint=key==='outfit'?t('Outfit description or wardrobe ID','描述服装或填写衣橱编号'):t('Describe the setting or name a saved room','描述场景或填入场景名');
+    return items+ (rooms.length?`<select id="rooms" aria-label="${t('Use a saved room','选择已存场景')}"><option value="">${t('Choose from saved rooms…','从场景库选择…')}</option>${rooms.map(r=>`<option value="${h(r.name)}">${h(r.name)}</option>`).join('')}</select>`:'')+
+      `<input type="text" name="${key}Detail" aria-label="${hint}" placeholder="${hint}" value="${h(draft[key+'Detail'])}">
+       <label class="attach"><input type="checkbox" name="${key}Attach" ${draft[key+'Attach']?'checked':''}>${t('I’ll attach the reference in Codex','我会在 Codex 里附上对应参考图')}</label>`;
+  }
+  return header+`<div class="brief"><div class="box">
+    ${group(1,'actor',options('actor',ready.map(c=>[c.id,c.id+' · '+c.name])))}
+    ${group(2,'outfit',detail('outfit'),t('No preference uses an available default outfit.','无指定时优先使用已有的默认穿搭。'))}
+    ${group(3,'setting',detail('setting'),t('No preference lets the AI decide. Use “Specify” to pick a saved room.','无指定时由 AI 自由发挥。选「有指定」可使用已存场景。'))}
+    ${group(4,'look',choice('look',
+      t('See the character in the outfit and setting. The motion stage waits for your approval.','先看人物、服装和场景同框的定妆照。等你确认后再处理白模。'),
+      t('Codex decides if a still is needed and continues after checking it.','由 Codex 判断是否需要出图。需要时自动检查，继续制作。')),
+      t('A new still may cost image credits. Reusing a previous still requires separate approval.','新生成定妆照可能消耗图片额度。复用旧图会另问你。'))}
+    ${group(5,'guide',choice('guide',
+      t('Review the mannequin’s movement and framing before the character video begins.','先看白模的动作与构图。等你确认后再制作真人视频。'),
+      t('Continue to the character video once Codex checks the guide.','Codex 完成白模审核后，直接进入真人视频制作。')),
+      t('Use a suitable guide you supply, or let Muse generate one. A new guide may cost video credits.','已有合适的动态白模可以直接用。由 Muse 新生成白模可能消耗视频额度。'))}
+    ${group(6,'retry',choice('retry',
+      t('Allow one initial attempt and up to two full retries per stage. Each retry starts from the original inputs and may use extra credits.','每阶段首次 1 次，最多自动重做 2 次。每次都从原始资料整体重做，可能额外消耗额度。'),
+      t('Submit once per stage. Use the first usable result according to your review choices. Pause if there is no usable result or you reject it.','每阶段只提交 1 次。有可用首版就按查收选择继续，没有可用结果或你明确否决时暂停并通知你。')),
+      t('For the still, motion guide and character video, failed checks, your rejection and correctable blocks share the limit. Stop and report after 3 failed attempts when retries are on.','定妆照、动态白模和真人视频分别计次。审核未通过、你否决和可合规调整的拦截共用本阶段次数。开启重做后，3 次仍失败就停下通知你。'))}
+    ${group(7,'notes',`<textarea name="notes" rows="3" aria-label="${m.names.notes}">${h(draft.notes)}</textarea>`)}
+   </div>
+   <aside class="box preview">
+    <div class="eyebrow">${t('Draft','草稿')}</div><h2>${t('Your message','发给 Codex 的消息')}</h2>
+    <pre></pre><p class="helper" id="gaps" role="status"></p>
+    ${action(t('Copy brief','复制任务单'),'data-copy="brief" disabled','copy')}
+    <p class="helper">${capacity()}</p>
+    <button class="text" id="clear">${t('Start a blank brief','重新填一份空白任务单')}</button>
+   </aside></div>`;
+}
+function preview(){
+  if(!$('.preview'))return;
+  const m=briefModel(draft,cast,t);
+  $('.preview pre').textContent=m.body;
+  $('#gaps').textContent=m.missing.length?t('Complete step ','请补全第 ')+Object.keys(m.names).map((k,i)=>m.missing.includes(k)?i+1:null).filter(Boolean).join(t(', ','、'))+t('',' 项'):t('Ready to copy.','已填好，可以复制。');
+  $('.preview button').disabled=m.missing.length>0;
+}
+function render(){
+  document.documentElement.lang=lang;
+  const sections={start:welcome,cast:characters,jobs:jobList,brief};
+  $('nav').innerHTML=Object.entries({start:t('Start here','从这里开始'),cast:t('Characters','人物库'),jobs:t('Jobs & videos','任务与作品')})
+    .map(([key,name])=>`<button data-view="${key}" ${key===view?'aria-current="page"':''}>${name}</button>`).join('');
+  $('#language').innerHTML=icon('globe')+t('中文','English');
+  $('#start-brief').innerHTML=icon('plus')+t('Brief','制作任务单');
+  $('main').innerHTML=sections[view]();
+  $('footer').innerHTML=`<span>EZAI · TikTok / Video Auto Studio with Muse</span>${helpLink()}<span class="line">${icon('file')}${t('Local workspace · Keep your folder private','本地工作室 · 请妥善保管私人素材')}</span>`;
+  preview();
+}
+function notify(message){
+  clearTimeout(timer);
+  $('#toast').textContent=message;
+  timer=setTimeout(()=>$('#toast').textContent='',3400);
+}
+async function copy(value){
+  try{
+    await navigator.clipboard.writeText(value);
+    notify(t('Copied. Paste into Codex.','已复制，请粘贴到 Codex。'));
+  } catch {
+    const field=$('dialog textarea');
+    $('#manual').textContent=t('Select and copy this text, then paste it into Codex.','请手动复制以下内容，再粘贴到 Codex。');
+    field.value=value;
+    $('#close').textContent=t('Close','关闭');
+    $('dialog').showModal();field.focus();field.select();
+  }
+}
+function copyRequest(b){
+  if(b.dataset.copy==='greeting')return copy(greeting());
+  if(b.dataset.copy==='character')return copy(t('Help me start a new character profile. I can add missing photos later.','请帮我新建一个人物档案，缺少的照片可以稍后再补。'));
+  if(b.dataset.copy==='profile'){
+    const c=cast[b.dataset.index];
+    return copy(profileRequest(c));
+  }
+  const m=briefModel(draft,cast,t);
+  if(!m.missing.length)return copy(m.body);
+}
+function selectActor(id) {
+  if(draft.actor && draft.actor!==id){
+    draft.settingDetail=''; draft.settingAttach=false;
+    draft.outfitDetail=''; draft.outfitAttach=false;
+    draft.look=draft.guide=draft.retry='';
+  }
+  draft.actor=id;
+}
+document.addEventListener('click',event=>{
+  const b=event.target.closest('button');
+  if(!b)return;
+  if(b.id==='close')return $('dialog').close();
+  if(b.id==='refresh')return location.reload();
+  if(b.id==='clear'){draft=fresh();render();$('main').focus();return}
+  if(b.dataset.copy)return copyRequest(b);
+  if(b.id==='language'){lang=t('zh','en');render();return}
+  if(b.dataset.use){
+    const c=cast[b.dataset.use];selectActor(c.id);
+    if(b.dataset.room){
+      draft.setting='custom';draft.settingDetail=list(c.scenes)[b.dataset.room].name;
+      draft.settingAttach=false;
+    }
+    view='brief';
+  }else if(b.dataset.view)view=b.dataset.view;
+  else return;
+  render();$('main').focus({preventScroll:true});window.scrollTo(0,0);
+});
+document.addEventListener('input',({target:el})=>{
+  if(!el.name || !Object.hasOwn(draft,el.name))return;
+  if(el.type==='radio'){
+    if(el.name==='actor')selectActor(el.value);
+    else draft[el.name]=el.value;
+    const field=el.name;
+    render();
+    $(`input[name="${field}"]:checked`)?.focus({preventScroll:true});
+  }else{
+    draft[el.name]=el.type==='checkbox'?el.checked:el.value;
+    preview();
+  }
+});
+document.addEventListener('change',({target:el})=>{
+  if(el.id==='rooms' && el.value){
+    $('input[name="settingDetail"]').value=draft.settingDetail=el.value;
+    el.value='';preview();
+  }
+});
+render();
+</script>
+</body>
+</html>
