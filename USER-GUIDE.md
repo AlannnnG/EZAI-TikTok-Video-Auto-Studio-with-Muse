@@ -12,7 +12,7 @@ For a first clip, try filming a character turning toward the camera by a living 
 
 ## 1. Download the studio and open it in Codex
 
-1. Download the full studio `.zip` from the project's release page. This guide covers **1.0.0-rc.6**. The accompanying `.sha256` is a checksum file. If you already have the ZIP, go straight to extraction.
+1. Download the full studio `.zip` from the project's release page. This guide covers **1.0.0-rc.7**. The accompanying `.sha256` is a checksum file. If you already have the ZIP, go straight to extraction.
 2. In Windows File Explorer, right-click the ZIP and choose **Extract All**. Pick a folder where you can save files and keep your projects long term. Keep everything together, including hidden files. Give each new studio its own folder so that existing work stays intact.
 3. Open the extracted folder. Look for `AGENTS.md`, `ezai.mjs` and `index.html` together. If all you see is another folder with the same name, open that one.
 4. Install and sign in to the [Codex desktop app](https://openai.com/codex/). In Codex, choose the option to open a folder or add a project, select the folder from step 3 and start a new chat in that project. **Send the examples in this guide to that chat.**
@@ -179,6 +179,19 @@ I authorize sending this source clip, jacket picture and the necessary character
 references to Muse. I approve credits for one attempt per stage for this video.
 Start production using this brief.
 ~~~
+
+**For your next video**, suppose you saved the black jacket in the wardrobe and created the “Window lounge” scene. Attach the new reference clip and adapt this example. It allows retries that can cost extra credits, so check those choices before sending.
+
+~~~text
+Use Maya, A01, for the new clip. Choose the black jacket from her wardrobe and the saved
+“Window lounge” scene. Outfit review no, motion guide review no, automatic retries yes.
+Keep the timing of the hand gesture and the camera movement from this clip.
+I authorize sending the new clip and the necessary saved references to Muse.
+Allow up to three attempts each for the outfit preview, motion guide and character video,
+including the first attempt. Start production using this brief.
+~~~
+
+Codex selects the approved photos from your local library and uploads them for you. If you change the outfit, location or props, supply only the new details and materials.
 
 Codex watches the clip, checks the audio and identifies the sections to keep. It notes the opening pose and action beats of each shot, selects relevant references and adjusts the timing for cuts. You do not need to write a shot list. It follows the outfit preview if needed, motion guide, character video, original soundtrack and delivery. You don't have to say “continue” at every step. **Keep the computer awake, the Codex session active and the selected browser connected.** The dashboard by itself can't follow jobs.
 

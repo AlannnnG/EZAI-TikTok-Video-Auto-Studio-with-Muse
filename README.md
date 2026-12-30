@@ -6,29 +6,25 @@
 
 ## English
 
-**An AI short video studio for recurring characters**
+**Recreate viral TikToks with your own AI characters.** EZAI is a beginner-friendly video studio for people who care about the details, from the timing of a hand gesture to the way the camera follows a turn.
 
-[Quick start](#start) · [Two versions](#versions) · [Workflow](#workflow) · [A home for your character](#home) · [Tips](#tips) · [Compatibility](#compatibility) · [Feedback](#feedback) · [License](#license)
+**[Download the studio ZIP](https://github.com/AlannnnG/EZAI-TikTok-Video-Auto-Studio-with-Muse/releases/tag/v1.0.0-rc.7)** · [Quick start](#start) · [English user guide](USER-GUIDE.md) · [Compare with Super Easy](#versions)
 
-EZAI started as a little experiment I put together for fun while I was busy with two other projects. The workflow is fairly involved. It goes from building a character profile to creating a motion guide and finally generating the video.
+> **Spend a little time setting up your character once, then let AI handle the repetitive work.**
 
-I’ve posted videos from this experiment on Douyin and TikTok. So far, I haven’t seen either platform automatically label any of them as AI-generated. I’m happy with how the videos turned out, so I’ve open-sourced the project. Feel free to try it out or use it to make your own videos.
+- **First time here?** Extract the ZIP, open the folder in Codex and say **`hello`**. Follow the prompts to connect Muse and build a character profile. Describe your ideas in your own words. You don’t need advanced AI skills, coding experience or a collection of prompts.
+- **Making another video?** Send a new reference clip and choose a saved character, outfit and room. Codex selects and uploads the approved references to Muse for you. You don’t have to find and upload the same photos for every clip.
+- **Want more control?** Preview the outfit or motion guide before production continues. Codex checks the character’s face, limbs and your specific requests. You decide whether to allow automatic retries, which may use extra credits.
 
-**Completely new to AI?** Open the project in Codex and send **`hello`**. The [step-by-step guide](#start) walks you through setup, creating your character and making your first video. You can describe what you want in your own words. No coding or prompt-writing experience is needed.
+**What takes one click?** Copy a completed brief from the [local dashboard](index.html), paste it into Codex and confirm what to send and how many attempts to allow. You can also fill out the brief directly in chat. Copying it alone never spends credits.
 
-**Already making videos?** Skip to [my shooting and prompt notes](#tips). I’ve included a few things I look for when a face changes mid-shot, a camera drifts, or a preview photo takes over the opening frame. If you’ve found a better way to do any of this, I’d love to hear it.
+[Workflow](#workflow) · [A home for your character](#home) · [Shooting and prompt tips](#tips) · [Compatibility](#compatibility) · [Feedback](#feedback) · [License](#license)
 
-> **Project status**
->
-> **1.0.0-rc.6** includes a local studio, two Agent Skills, a queue and 83 pose studies. The studio checks future prompts before submitting a job and uses file fingerprints to catch mixed-up results. Local tests cover both browser choices and simulated production. I previously verified a real text attachment round trip in a Chrome Muse side chat. The Edge connection and paid image and video generation still need a live test.
-
-[Download the studio ZIP and checksum](https://github.com/AlannnnG/EZAI-TikTok-Video-Auto-Studio-with-Muse/releases/tag/v1.0.0-rc.6)
-
-**New here?** Open the [English user guide](USER-GUIDE.md) for a first session, an automation example and a glossary.
+> **1.0.0-rc.7** includes a local dashboard, two Agent Skills, a queue for three active projects and 83 pose studies. This update covers the guides and project description. Local tests cover both browser choices and simulated production. I previously verified a text attachment round trip in a Chrome Muse side chat. Live Edge use and paid image and video generation still need testing.
 
 ### Why I use the Muse website
 
-I started out making videos for Douyin with Muse. After a few projects, I had a folder full of character references, camera notes, prompts I’d rewritten over and over, and small tools I’d made along the way. I wanted to share the parts that might save someone else a few evenings.
+I put EZAI together for fun while I was busy with two other projects. I started out making videos for Douyin with Muse. After a few projects, I had a folder full of character references, camera notes, prompts I’d rewritten over and over, and small tools I’d made along the way. I wanted to share the parts that might save someone else a few evenings.
 
 I tried several apps and looked through skills and API integrations on GitHub. I couldn’t find one that fit how I worked, so I took a very simple route. I let Codex use the Muse website in Chrome much as I would. Codex selects references, writes the prompts, and reviews the results. Muse makes the images and videos.
 
@@ -85,16 +81,16 @@ Make one version only. No automatic retries.
 
 <a id="versions"></a>
 
-### Why this version has an extra step
+### EZAI or Super Easy?
 
-Before generating the final video, Muse makes a **motion guide**. Imagine a featureless mannequin turning, walking, or raising a hand at the same moments as the person in the source clip. The camera follows the same path too. You can check the movement and framing before spending credits on the final performance.
+Imagine a clip where someone raises a hand on the beat while the camera moves closer. **EZAI** first asks Muse for a **motion guide**, a video of a featureless mannequin performing the movement. You can see whether the hand rises at the right moment and the camera moves at the right speed before spending credits on the character video. If you have a suitable guide, you can start with it.
 
-If you already have a usable motion guide, you can send it directly. I’m also planning to share a separate open-source project in the next few days for people who want to generate a video directly with Muse V2.
-
-| Version | Steps |
-| --- | --- |
-| This project | Reference clip → Motion guide → Character video |
-| Planned simpler project | Brief and references → Direct generation with Muse V2 |
+| | EZAI Auto Studio · this project | [Super Easy](https://github.com/AlannnnG/super-ez-ai-tiktok-video-studio) |
+| --- | --- | --- |
+| Best for | Fine control over movement, timing and framing | Getting a first take with fewer steps |
+| How it works | Reference clip → motion guide → character video | Muse Video 2 uses the original clip directly |
+| Preview | Outfit and setting, motion guide, or both | Opening frame, first frame of each shot, or skip |
+| After generation | Automatic checks and optional retries | One take for you to review |
 
 <a id="workflow"></a>
 
@@ -221,7 +217,7 @@ Feel free to open a GitHub issue with a short example. A few lines showing the o
 
 Your library and finished work are stored locally. The references and prompts selected for generation go to Muse. Use material you have permission to share, and keep the folder containing your private profiles, photos, and job records out of public repositories.
 
-This is a one-time release with no automatic updater. Original code, prompts and documentation use the [MIT License](LICENSE). See [asset permissions](ASSETS.md) for the included studies and external galleries. Services such as Codex and Muse may charge separately.
+Updates are manual. Back up your `workspace/` folder before upgrading. Original code, prompts and documentation use the [MIT License](LICENSE). See [asset permissions](ASSETS.md) for the included studies and external galleries. Services such as Codex and Muse may charge separately.
 
 **For developers** — Run `node ezai.mjs doctor` to check your machine, `npm test` for local tests and `npm run check` to inspect the public file list. `npm run release` writes a clean ZIP and SHA-256 checksum in `dist/`. It reads the approved source list and original pose files. Keep `workspace/` private, including the dashboard snapshot. The CLI runs locally. Codex handles browser interactions during an active session.
 
@@ -233,29 +229,25 @@ This is a one-time release with no automatic updater. Original code, prompts and
 
 ## 中文
 
-**让同一个 AI 角色出现在不同的短视频里**
+**用自己的 AI 角色拍 TikTok 爆款同款。** EZAI 是一款新手友好、注重细节的 AI 视频工作室。角色在哪一拍抬手、转身时镜头怎么跟，你都可以在生成真人视频前先看一遍。
 
-[快速开始](#zh-start) · [两个版本](#zh-versions) · [制作流程](#zh-workflow) · [角色的家](#zh-home) · [制作经验](#zh-tips) · [兼容性](#zh-compatibility) · [交流](#zh-feedback) · [许可](#zh-license)
+**[下载工作室 ZIP](https://github.com/AlannnnG/EZAI-TikTok-Video-Auto-Studio-with-Muse/releases/tag/v1.0.0-rc.7)** · [快速开始](#zh-start) · [中文使用说明](使用说明.md) · [和 Super Easy 有什么区别](#zh-versions)
 
-EZAI 是我忙着做另外两个项目时，顺手搭着玩的一个小玩意儿。这个实验项目的流程有点复杂，从给角色建档、制作动态白模，到最后生成视频，中间要走不少步骤。
+> **多花一点时间建立角色档案，之后就可以把重复的工作交给 AI。**
 
-我把用这套流程做的视频发到了抖音和 TikTok。到目前为止，我没看到任何一条被平台自动标为「AI 生成」。我自己觉得成片效果还不错，就把项目整理出来开源了。欢迎大家拿去测试，也可以直接用它做自己的视频。
+- **第一次用**，下载解压后在 Codex 打开文件夹，说一句 **`你好`**。跟着引导连接 Muse、创建角色。用自己的话描述想法就行，无需进阶 AI 经验，也不用写代码或研究提示词。
+- **再拍一条**，发来新的参考视频，选好已建档的角色、衣服和房间。Codex 会从本地挑选你授权的参考资料，代你上传到 Muse。常用照片不用每次都自己翻找、重复上传。
+- **想把细节看仔细**，可以选先看定妆照、动态白模，或两样都看。生成后，Codex 会核对角色的脸、四肢和你明确提出的要求。是否允许自动重做由你决定，重做可能额外消耗额度。
 
-**完全没接触过 AI 也能上手。** 在 Codex 里打开项目，发一句 **`你好`**，就能跟着[新手引导](#zh-start)一步步完成安装、创建角色，做出自己的第一条视频。你不用会写代码，也不用研究提示词，用自己的话说清楚想拍什么就行。
+**哪一步可以一键完成？** 在[本地首页](index.html)填好任务单，一键复制，粘贴到 Codex，确认要用的素材和允许的生成次数后就能开始。你也可以全程在对话里填单。只点复制不会消耗生成额度。
 
-**已经玩得很熟了？** 可以直接看[我的制作经验和提示词写法](#zh-tips)。人物一转头就变脸、固定机位自己开始动、定妆照抢了视频首帧，这些问题我都写了具体例子。你要是有更好的做法，欢迎分享，我也想试试。
+[制作流程](#zh-workflow) · [给角色搭个家](#zh-home) · [制作经验和提示词](#zh-tips) · [兼容性](#zh-compatibility) · [交流](#zh-feedback) · [许可](#zh-license)
 
-> **开发进度**
->
-> **1.0.0-rc.6** 包含本地工作室、两套 Agent Skill、制作队列和 83 张摄影白模。建单时预检后续提示词，收件时按文件内容核对，防止误用原片或其他任务的结果。本地测试覆盖两种浏览器的选择逻辑和模拟制作。此前已在 Chrome 的 Muse 旁聊实测一次文本附件收发。Edge 实际连接和付费生图、视频全流程仍待实测。
-
-[下载工作室压缩包和校验文件](https://github.com/AlannnnG/EZAI-TikTok-Video-Auto-Studio-with-Muse/releases/tag/v1.0.0-rc.6)
-
-**第一次使用？** 打开[中文使用说明](使用说明.md)，按步骤启动，照着示例创建自动化任务，遇到不熟悉的名词可以查阅术语表。
+> **1.0.0-rc.7** 包含本地工作室、两套 Agent Skill、可同时跟进三条作品的队列和 83 张摄影白模。本次更新的是项目介绍与使用说明。本地测试覆盖两种浏览器的选择逻辑和模拟制作。此前已在 Chrome 的 Muse 旁聊实测一次文本附件收发。Edge 实际连接和付费生图、视频全流程仍待实测。
 
 ### 为什么用浏览器连接 Muse
 
-一开始，我只是想用 Muse 做几条抖音视频。几条片子做下来，文件夹里攒了一堆人物参考图、运镜笔记、改了又改的提示词，还有顺手写的小工具。我把能复用的部分整理出来，希望别人第一次尝试时能少折腾几个晚上。
+EZAI 是我忙着做另外两个项目时，顺手搭着玩的一个小实验。一开始，我只是想用 Muse 做几条抖音视频。几条片子做下来，文件夹里攒了一堆人物参考图、运镜笔记、改了又改的提示词，还有顺手写的小工具。我把能复用的部分整理出来，希望别人第一次尝试时能少折腾几个晚上。
 
 我试过几款软件，也在 GitHub 上找过相关的 Skill 和接口，一直没找到特别顺手的。最后我用了个挺朴素的办法。平时我怎么在 Chrome 里用 Muse，就让 Codex 帮我做这些操作。Codex 负责选参考资料、写提示词、检查结果，图片和视频都交给 Muse 生成。
 
@@ -312,16 +304,16 @@ Codex 在空白旁聊里检查草稿读写。征得同意后，再发一个只�
 
 <a id="zh-versions"></a>
 
-### 为什么这个版本多了一步
+### 完整版和 Super Easy 怎么选？
 
-制作成片前，Muse 会先生成一条**动态白模视频**。可以把它想成一个没有五官的人偶，照着原片的节奏转身、走路、抬手，镜头也沿着原片的轨迹移动。这样在花额度制作真人视频之前，你就能先看看动作和构图对不对。
+比如原片里，人物踩着节拍抬手，镜头同时向前推。**完整版**会先请 Muse 做一条**动态白模**，让一个没有五官的人偶跟着原片动。你可以在花额度生成真人视频前，先看抬手有没有踩准拍点、镜头推进的速度对不对。已有合适的白模也可以直接使用。
 
-如果手里已经有合适的白模，可以直接发来使用。我也计划过几天再分享一个独立的开源项目，方便想用 Muse V2 直接生成视频的朋友。
-
-| 版本 | 流程 |
-| --- | --- |
-| 本项目 | 参考视频 → 动态白模 → 角色成片 |
-| 计划中的简化版 | 创作要求和参考资料 → Muse V2 直接生成 |
+| 对比项 | EZAI Auto Studio 完整版（本项目） | [Super Easy 简易版](https://github.com/AlannnnG/super-ez-ai-tiktok-video-studio) |
+| --- | --- | --- |
+| 适合谁 | 想仔细控制动作、节奏和运镜 | 想少走几步，尽快看到第一版 |
+| 制作方式 | 参考视频 → 动态白模 → 角色视频 | Muse Video 2 直接参考原片生成 |
+| 可以先看什么 | 人物定妆照、动态白模，任选或都看 | 只看开头、每个镜头都看首帧，或跳过 |
+| 生成后 | 自动审核，可选自动重做 | 交付一版，由你判断效果 |
 
 <a id="zh-workflow"></a>
 
@@ -448,7 +440,7 @@ Codex 会逐镜记录真正需要参考的部位。比如手势舞可以选肩�
 
 人物库和作品保存在本地。制作时，选定的参考资料和提示词会发给 Muse。请只使用有权分享的素材，避免把包含私人档案、照片和任务记录的工作目录上传到公开仓库。
 
-项目一次性发布，不带自动更新器。原创代码、提示词和文档采用 [MIT 许可证](LICENSE)。随包白模和外部图库的范围见[素材说明](ASSETS.md)。Codex、Muse 等第三方服务可能另行收费。
+项目不自动更新。手动升级前，请先备份 `workspace/` 文件夹。原创代码、提示词和文档采用 [MIT 许可证](LICENSE)。随包白模和外部图库的范围见[素材说明](ASSETS.md)。Codex、Muse 等第三方服务可能另行收费。
 
 **给开发者** — 用 `node ezai.mjs doctor` 检查环境，`npm test` 运行本地测试，`npm run check` 校验公开清单。`npm run release` 只读取指定源码和已核对白模，在 `dist/` 生成干净 ZIP 和 SHA-256 校验文件。`workspace/` 包括看板快照都应留在本地。命令行在本机运行，浏览器中的操作由活跃会话内的 Codex 完成。
 

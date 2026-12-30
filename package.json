@@ -1,6 +1,6 @@
 {
   "name": "ezai-tiktok-video-auto-studio",
-  "version": "1.0.0-rc.6",
+  "version": "1.0.0-rc.7",
   "license": "MIT",
   "engines": {"node": ">=22"},
   "private": true,
