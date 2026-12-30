@@ -48,17 +48,28 @@ export function openStore(root, inspect) {
     const out = inside(path);
     fs.mkdirSync(dirname(out),{recursive:true});
     const temp = out+'.'+randomUUID()+'.tmp';
-    fs.writeFileSync(temp,data,{flag:'wx',mode:0o600,flush:true});
-    fs.renameSync(temp,out);
+    const fd=fs.openSync(temp,'wx',0o600);
+    try {
+      try { fs.writeFileSync(fd,data,{flush:true}); } finally { fs.closeSync(fd); }
+      fs.renameSync(temp,out);
+    } catch (err) {
+      try { fs.unlinkSync(temp); } catch { /* Preserve the original write error. */ }
+      throw err;
+    }
   }
-  function asset(file,role,base,extra={}) {
+  function identify(file) {
     words(file,'file');
     requireThat(!/^[\\/]{2}|[\0\r\n]|^[a-z]+:\/\//i.test(file) && !file.replace(/^[a-z]:[\\/]/i,'').includes(':'),'Local files only');
     const path=resolve(root,file);
     const ext=extname(file).toLowerCase();
-    requireThat(Object.hasOwn(nameOf,role) && /^\.[a-z0-9]{2,5}$/.test(ext),'Invalid asset');
+    requireThat(/^\.[a-z0-9]{2,5}$/.test(ext),'Invalid asset');
     requireThat(fs.lstatSync(path).isFile(),'Regular files only');
-    const hash=sumFile(path);
+    return {path,ext,hash:sumFile(path)};
+  }
+  const fingerprint=file=>identify(file).hash;
+  function asset(file,role,base,extra={}) {
+    requireThat(Object.hasOwn(nameOf,role),'Invalid asset');
+    const {path,ext,hash}=identify(file);
     const folder=role==='body'?nameOf.body+'/'+bodyFolder(extra.part):nameOf[role];
     const output=base+'/'+folder+'/'+role+'-'+hash.slice(0,16)+ext;
     const target=inside(output);
@@ -109,12 +120,25 @@ export function openStore(root, inspect) {
       const result=fn(state);
       atomic(statePath,json(state));
       added.length=0;
-      atomic('workspace/dashboard.js','window.EZAI = '+JSON.stringify(snapshot(state)).replaceAll('<','\\u003c')+';\n');
+      // The state is committed. A stale dashboard must never cause a second submission.
+      try {
+        atomic('workspace/dashboard.js','window.EZAI = '+JSON.stringify(snapshot(state)).replaceAll('<','\\u003c')+';\n');
+      } catch (err) {
+        const code=err.code?' ('+err.code+')':'';
+        const dashboardWarning=state.language==='en'
+          ? 'State saved. Dashboard refresh failed'+code+'. Do not repeat the request. Run node ezai.mjs refresh and reload the page.'
+          : '状态已保存，仅看板刷新失败'+code+'。请勿重复提交。运行 node ezai.mjs refresh 后重新加载页面。';
+        const reply=result!==null && typeof result==='object' && !Array.isArray(result)
+          ? {...result} : {result};
+        reply.dashboardWarning=dashboardWarning;
+        reply.warning??=dashboardWarning;
+        return reply;
+      }
       return result;
     } catch(err) {
       for(const file of added) fs.unlinkSync(file);
       throw err;
     } finally { fs.closeSync(fd); fs.unlinkSync(lock); }
   }
-  return {root,read,change,asset,verify,inside,atomic,snapshot};
+  return {root,read,change,asset,fingerprint,verify,inside,atomic,snapshot};
 }

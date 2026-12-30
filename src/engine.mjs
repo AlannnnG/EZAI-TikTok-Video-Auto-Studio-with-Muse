@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {openStore, words, requireThat as ok, member} from './store.mjs';
 import {doctor,inspect} from './media.mjs';
-import {freeSlots, character, addReferences, library, order, deliver, advance, next} from './production.mjs';
+import {freeSlots, character, addReferences, library, order, deliver, advance, next, revise, preflight, checkClipInputs, rememberRequirement} from './production.mjs';
 import {all, channel, busy, pack, arm, receipt, result, decision} from './dispatch.mjs';
 import {route,bodyPlan,progress,questionnaire} from './intake.mjs';
 
@@ -62,8 +62,9 @@ function cleanup(s,j,store,d) {
 }
 
 // Explicit user rejection after a preview or delivery. Retain originals until a replacement is verified.
-function redo(s,j,d) {
-  ok(d.authorized===true && j.status==='done','Only reopen an authorized completed result');
+function redo(s,j,d,store) {
+  const beforeDelivery=j.stage==='music' && ['ready','waiting','paused'].includes(j.status);
+  ok(d.authorized===true && (j.status==='done'||beforeDelivery),'Check the original pending submission before reopening a completed result');
   const why=words(d.reason,'requested change');
   if(j.stage==='portrait') {
     const c=member(s.characters,j.character);
@@ -73,7 +74,19 @@ function redo(s,j,d) {
     j.history.at(-1).output=j.outputs[0];
     j.outputs=[];
   } else {
-    ok(j.final && freeSlots(s)>0,'A finished video and an available slot are required');
+    ok(j.video && (beforeDelivery || j.final && freeSlots(s)>0),'A finished video and an available slot are required');
+    checkClipInputs(s,j);
+    store.verify(j.guide);
+    if(d.hands!==undefined) {
+      ok(Array.isArray(d.hands)&&d.hands.length===2,'Supply authorized hand references in screen-left, screen-right order');
+      const hands=d.hands.map((file,i)=>store.asset(file,'body',j.base,
+        {part:'hands',screenSide:i?'right':'left',supplied:true}));
+      const keep=j.references.filter(a=>a.part!=='hands');
+      j.references=[...keep.filter(a=>['face','body'].includes(a.role)),...hands,
+        ...keep.filter(a=>!['face','body'].includes(a.role))];
+    }
+    if(d.omitLook===true) delete j.look;
+    rememberRequirement(j,why,d.replaceRequirements);
     for(const key of ['video','music','final']) {
       const output=j[key];
       if(!output) continue;
@@ -86,10 +99,12 @@ function redo(s,j,d) {
     if(j.archive==='verified') for(const h of j.history) h.archived=true;
     delete j.archive;
     delete j.warning;
+    delete j.awaitDelivery;
   }
   next(j,j.target?'portrait':'video');
-  j.fix=why;
+  if(j.target) j.fix=why;
   j.retry=d.retry===true;
+  preflight(j);
   return short(j);
 }
 
@@ -125,6 +140,7 @@ export function execute(root,op,d={},adapter={}) {
   });
   return store.change(s=>{
     if(op==='brief') return questionnaire(s,d.language??s.language);
+    if(op==='refresh') return status(s,store);
     if(op==='connect') {
       const choice=route(d.available,d.browser,s.browser);
       ok(choice.action==='use','Browser selection required. Next step: '+choice.action);
@@ -182,9 +198,20 @@ export function execute(root,op,d={},adapter={}) {
       s.openForms.splice(form,1);
       return {accepted,unaccepted,slots:freeSlots(s)};
     }
-    if(op==='refresh') return status(s,store);
     const j=get(s);
-    if(op==='redo') return redo(s,j,d);
+    if(op==='redo') return redo(s,j,d,store);
+    if(op==='amend') {
+      ok(d.confirm===true && ['ready','paused'].includes(j.status),'Confirm changes to an unsent draft');
+      ok(j.stage!=='music','Use redo for a visual revision. Audio cannot edit a performance');
+      ok(d.changes!==undefined || d.fix!==undefined,'Specify changes');
+      if(d.changes!==undefined) {
+        ok(['look','guide','video'].includes(j.stage),'The styling stage is complete');
+        revise(s,j,store,d.changes);
+      }
+      if(d.fix!==undefined) j.fix=d.fix===''?'':words(d.fix,'correction');
+      preflight(j);
+      return short(j);
+    }
     if(op==='bind') {
       const lane=channel(j), thread=d.thread==='new'?temporary():laneID(d.thread);
       ok(j.status==='ready'&&d.side===true&&thread!==s.probe.thread,'Use a confirmed production side chat');
@@ -206,17 +233,24 @@ export function execute(root,op,d={},adapter={}) {
     }
     else if(op==='result') result(s,j,store,d);
     else if(op==='decide') {
-      decision(j,d);
+      decision(s,j,store,d);
       if(j.status==='accepted') advance(j);
     } else if(op==='resume') {
       ok(d.authorized===true && (j.status==='paused'||j.status==='waiting'&&j.target),'Check the original submission before resuming');
+      ok(j.stage!=='music'||d.audioOnly===true,'Confirm audio only or use redo for visual corrections');
       ok(j.stage!=='guide'||j.source,'A source clip is needed for guide regeneration');
       if (j.stage==='guide'&&j.guide?.supplied) delete j.guide;
       if(j.attempt>=(j.retry?3:1)) {
         ok(d.newRound===true,'Limit reached. Ask for a new round.');
         j.attempt=0;
       }
+      if(d.changes!==undefined) {
+        ok(j.stage==='look','Only update styling when resuming a look');
+        revise(s,j,store,d.changes);
+      }
       j.fix=words(d.fix,'complete revised requirement');
+      if(j.stage==='look' && j.brief.lookRevision && !d.changes) j.brief.lookRevision=j.fix;
+      preflight(j);
       j.status='ready';
     } else if(op==='sound') {
       ok(j.stage==='music' && !j.awaitDelivery && ['waiting','paused','ready'].includes(j.status) && d.confirm===true,'Confirm the audio choice');

@@ -100,7 +100,7 @@ footer .line{gap:8px}
 .scene button{margin-left:auto;flex-shrink:0}
 .chip{display:inline-flex;gap:7px;padding:4px 10px;border-radius:6px;background:var(--mist);color:var(--blue);letter-spacing:.03em}
 .dim{background:#f0f1f4;color:var(--dim)}
-.review,.paused,.check,.uncertain,.identity{background:#fff1d8;color:#8a4f00}
+.review,.paused,.check,.uncertain,.identity,.requirements{background:#fff1d8;color:#8a4f00}
 .done{background:#d8f2e8;color:#106348}
 .job{display:grid;grid-template-columns:1fr .85fr 1fr;align-items:center;gap:18px;margin-bottom:12px}
 .job h3{margin:4px 0}
@@ -429,7 +429,7 @@ function characters(){
 function jobList(){
   const stages={look:t('Outfit preview','定妆照'),guide:t('Motion guide','动态白模'),video:t('Character video','真人视频'),music:t('Source music','原片配乐'),done:t('Delivery','交付')};
   const statuses={ready:t('Ready','待制作'),submitted:t('Submitted','已提交'),review:t('Review','待查收'),paused:t('Paused','已暂停'),done:t('Saved','已保存'),waiting:t('Waiting','等待中'),check:t('Verify','待核对'),
-    identity:t('Check face','待核对人脸'),uncertain:t('Check receipt','待查原单'),accepted:t('Approved','已确认'),cancelled:t('Cancelled','已取消')};
+    identity:t('Check face','待核对人脸'),requirements:t('Check requirements','待核对特殊要求'),uncertain:t('Check receipt','待查原单'),accepted:t('Approved','已确认'),cancelled:t('Cancelled','已取消')};
   const header=title(t('Studio / Production','工作室 / 制作'),t('Jobs & videos','任务与作品'),
     t('Listed in submission order. Refresh to load the latest local snapshot.','按接单顺序展示。刷新页面即可读取最新的本地记录。'),
     action(t('Refresh','刷新'),'id="refresh"','refresh','btn secondary'));

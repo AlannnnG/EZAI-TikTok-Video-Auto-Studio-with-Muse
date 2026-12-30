@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
-import {prompt} from '../src/prompts.mjs';
+import {checkPromptText,prompt} from '../src/prompts.mjs';
 import {bodyPlan, progress, referenceIndices} from '../src/intake.mjs';
 import {compileTimeline,shotReferences} from '../src/shots.mjs';
 
@@ -164,9 +164,9 @@ test('从批准预览到十张生活照，按身体清单逐项出稿，完整�
     const daily = prompt({stage:'daily',assets:selected('daily'),count:bodyPlan(c,'zh').dailyNeeded});
     assert.match(daily, /10 张/);
     assert.match(daily, /全身三视图参考/);
-    c.daily = Array.from({length:9}, () => ({}));
+    c.daily = Array.from({length:9}, (_,i) => ({hash:'photo-'+i}));
     assert.equal(progress(c).ready, false);
-    c.daily.push({});
+    c.daily.push({hash:'photo-9'});
     assert.equal(progress(c).ready, true);
     c.body.pop();
     assert.equal(progress(c).ready, false);
@@ -340,6 +340,51 @@ test('真人稿拒绝历史附件、路径、私链和跨阶段英文指令，�
   assert.throws(()=>prompt({...base,analysis:a}),/标签/);
   const result=prompt({...base,profile:{...profile,name:'local-only-name'},title:'local-title',id:'local-job'});
   assert.doesNotMatch(result,/local-only-name|local-title|local-job/);
+});
+
+test('紧邻中文的本地路径、共享目录、私链及旧附件标签不得进入正文或报错',()=>{
+  const slash=String.fromCharCode(92);
+  const home='/'+'Users/demo/Private';
+  const drive='D'+':/素材/任务资料';
+  const bad=[
+    '参考图在'+home,'参考图在 '+home,'在/'+'home/demo/图','参考：/tmp/demo',
+    '保存在'+drive,'保存在'+drive.replaceAll('/',slash),'参考Ｄ：＼素材＼照片.png',
+    '参考Ｅ：／素材／照片.png','截图见'+slash.repeat(2)+'server'+slash+'share',
+    '见资料'+slash+'样片','见workspace/inbox/样片','见workspace'+slash+'inbox',
+    '参考../相册/照片','参考./素材/照片','参考~/素材','图在相册/照片.jpg',
+    '私链https：／／example.invalid/private','参考//example.invalid/video',
+    '打开example.invalid/private','参考photos.example.invalid','打开file:///tmp/demo','地址localhost:8080/share',
+    '签名?X-Amz-Signature=demo','引用@Image1','空格 @ 图片 2','＠视频 1','旧图@\u200bImage2'
+  ];
+  for(const details of bad){
+    const safeError=e=>/路径|链接|标签/.test(e.message)&&!e.message.includes(details);
+    assert.throws(()=>checkPromptText(details),safeError,details);
+    assert.throws(()=>prompt({stage:'portrait',details}),safeError,details);
+  }
+});
+
+test('保留摄影参数、常用斜杠写法以及经过独立核验的真实中英标签',()=>{
+  const samples=['4K@60fps，1080p @ 30 fps，3840×2160@23.976fps','拍摄４Ｋ＠６０ｆｐｓ，9:16',
+    'f/1.8，快门1/60s，人物占画宽1/3。','Pan left/right, 24 fps.','左/右，手持 /自拍，近景 / 中景'];
+  for(const value of [null,undefined,'',...samples])assert.equal(checkPromptText(value),value);
+  const base={stage:'video',assets:[{role:'guide',label:'@视频 1'},{role:'face',label:'@Image1'}]};
+  const result=prompt({...base,details:samples.join(' ')});
+  for(const value of ['@视频 1','@Image1',...samples]) assert.ok(result.includes(value));
+  assert.throws(()=>prompt({...base,fix:'保留4K@60fps并使用@Image1'}),/标签/);
+});
+
+test('正文检查覆盖人物描述、服装、场景、备注、真人镜头、返修目标和配乐说明',()=>{
+  const bad='详见workspace/inbox/demo';
+  const live={...task,stage:'video',assets:assets('guide','face')};
+  for(const key of ['outfitText','settingText','scene','notes']){
+    assert.throws(()=>prompt({...live,brief:{...brief,[key]:bad}}),/路径/);
+  }
+  for(const data of [
+    {stage:'portrait',profile:{description:bad}},
+    {...live,fix:bad},
+    {...live,analysis:{...analysis,timeline:bad}},
+    {stage:'music',assets:assets('video','source'),analysis:{keep:bad}}
+  ])assert.throws(()=>prompt(data),/路径/);
 });
 
 test('技能名称、说明和相对路径覆盖全部随附参考资料', () => {

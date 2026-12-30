@@ -20,7 +20,9 @@ I’ve posted videos from this experiment on Douyin and TikTok. So far, I haven�
 
 > **Project status**
 >
-> **1.0.0-rc.3** includes a local studio, two Agent Skills, a queue and 83 pose studies. Local tests cover both browser choices and simulated production. I previously verified a real text attachment round trip in a Chrome Muse side chat. The Edge connection and paid image and video generation still need a live test.
+> **1.0.0-rc.6** includes a local studio, two Agent Skills, a queue and 83 pose studies. The studio checks future prompts before submitting a job and uses file fingerprints to catch mixed-up results. Local tests cover both browser choices and simulated production. I previously verified a real text attachment round trip in a Chrome Muse side chat. The Edge connection and paid image and video generation still need a live test.
+
+[Download the studio ZIP and checksum](https://github.com/AlannnnG/EZAI-TikTok-Video-Auto-Studio-with-Muse/releases/tag/v1.0.0-rc.6)
 
 **New here?** Open the [English user guide](USER-GUIDE.md) for a first session, an automation example and a glossary.
 
@@ -112,7 +114,7 @@ If you already have a usable motion guide, you can send it directly. I’m also 
 
 **Review only what you want.** If you ask for an outfit preview, Muse makes it first and waits for your approval before starting the motion guide. If you skip that review, Codex checks whether the references already cover the shot. Reusing an old outfit preview requires your permission. The motion guide has its own review choice.
 
-**Keep the same face throughout the clip.** Codex compares the face with the approved character, especially after turns and occlusions. It also checks for obvious limb errors, such as a hand passing through the head. If a version fails review, any authorized retry starts fresh from the original inputs. A rejected clip is never used as the base for the next one.
+**Keep the same face throughout the clip.** Codex compares the face with the approved character, especially after turns and occlusions. It also checks for obvious limb errors, such as a hand passing through the head. Codex also checks your specific requests. If a hand is hidden and the ring cannot be checked, the studio holds that take for review. If a version fails review, any authorized retry starts fresh from the original inputs. A retake starts with the verified motion guide and approved character references. Earlier corrections stay in effect when you add a new request. You can explicitly replace them.
 
 **Know when it stops.** With retries enabled, each stage gets up to three submissions, including the first. Rejected results and blocked submissions count toward the same limit. A retry can use additional credits. If the third attempt fails, the job stops and you get a report. With retries off, there’s just one submission per stage.
 
@@ -245,7 +247,9 @@ EZAI 是我忙着做另外两个项目时，顺手搭着玩的一个小玩意儿
 
 > **开发进度**
 >
-> **1.0.0-rc.3** 包含本地工作室、两套 Agent Skill、制作队列和 83 张摄影白模。本地测试覆盖两种浏览器的选择逻辑和模拟制作。此前已在 Chrome 的 Muse 旁聊实测一次文本附件收发。Edge 实际连接和付费生图、视频全流程仍待实测。
+> **1.0.0-rc.6** 包含本地工作室、两套 Agent Skill、制作队列和 83 张摄影白模。建单时预检后续提示词，收件时按文件内容核对，防止误用原片或其他任务的结果。本地测试覆盖两种浏览器的选择逻辑和模拟制作。此前已在 Chrome 的 Muse 旁聊实测一次文本附件收发。Edge 实际连接和付费生图、视频全流程仍待实测。
+
+[下载工作室压缩包和校验文件](https://github.com/AlannnnG/EZAI-TikTok-Video-Auto-Studio-with-Muse/releases/tag/v1.0.0-rc.6)
 
 **第一次使用？** 打开[中文使用说明](使用说明.md)，按步骤启动，照着示例创建自动化任务，遇到不熟悉的名词可以查阅术语表。
 
@@ -337,7 +341,7 @@ Codex 在空白旁聊里检查草稿读写。征得同意后，再发一个只�
 
 **想看哪一步，就在哪一步停。** 如果你要查收定妆照，Muse 先出图，等你确认后再制作白模。跳过定妆查收时，Codex 会根据现有参考判断是否需要额外出图。复用旧定妆照之前会先问你。要不要查收白模可以单独选择。
 
-**从头到尾都要像同一个人。** Codex 会对照已确认的角色看脸，特别留意转头、遮挡后重新露脸的瞬间，也会检查手穿过头部这类明显的四肢错误。如果某版没通过审核，获准重做时会从原始素材出发，重新生成完整作品。被否决的成片不会再当作下一版的底片。
+**从头到尾都要像同一个人。** Codex 会对照已确认的角色看脸，特别留意转头、遮挡后重新露脸的瞬间，也会检查手穿过头部这类明显的四肢错误。你特别指定的细节也会逐项核对。比如手被挡住、看不清戒指时，就先保留该版等复核。如果某版没通过审核，获准重做时会从原始素材出发，重新生成完整作品。重拍会沿用已核验的白模和获准使用的人物资料。追加要求时，之前的修订仍然有效，除非你明确要求替换。
 
 **重做到哪一步会停？** 开启自动重做后，每个阶段最多提交三次，首次也算一次。审核不合格和平台拦截共用这三次机会，重试可能额外消耗额度。第三次仍失败，工作室就停下这条任务并告诉你原因。关闭自动重做后，每个阶段只提交一次。
 

@@ -12,7 +12,7 @@ For a first clip, try filming a character turning toward the camera by a living 
 
 ## 1. Download the studio and open it in Codex
 
-1. Download the full studio `.zip` from the project's release page. The current version is **1.0.0-rc.3**. The accompanying `.sha256` is a checksum file. If you already have the ZIP, go straight to extraction.
+1. Download the full studio `.zip` from the project's release page. This guide covers **1.0.0-rc.6**. The accompanying `.sha256` is a checksum file. If you already have the ZIP, go straight to extraction.
 2. In Windows File Explorer, right-click the ZIP and choose **Extract All**. Pick a folder where you can save files and keep your projects long term. Keep everything together, including hidden files. Give each new studio its own folder so that existing work stays intact.
 3. Open the extracted folder. Look for `AGENTS.md`, `ezai.mjs` and `index.html` together. If all you see is another folder with the same name, open that one.
 4. Install and sign in to the [Codex desktop app](https://openai.com/codex/). In Codex, choose the option to open a folder or add a project, select the folder from step 3 and start a new chat in that project. **Send the examples in this guide to that chat.**
@@ -191,6 +191,10 @@ Codex watches the clip, checks the audio and identifies the sections to keep. It
 
 Reply directly in Codex when a review is due. Try “Outfit approved, continue” or “I reject this guide. The camera pushes in at two seconds. Keep it still.” To hold further spending, add “Pause here and ask me before trying again.”
 
+To change the outfit, say “Swap the blue jacket for a gray one. Keep the room, character and everything else.” Attach a new clothing reference if you have one. The studio replaces the old outfit description and images together and keeps the other references. For a correction to the pose alone, say “Keep the outfit and room. Fix the hand position.” Revisions keep the original attempt count.
+
+If a detail is wrong, name the job and describe the retake. For example, “Use the opening shot as the reference. The hand on screen left stays bare throughout. Keep the ring on the other hand.” The studio returns to the verified motion guide and original character references. It can use separate hand photos if needed. The rejected video is for diagnosis only. If you later ask for a more natural wrist movement, the ring instruction still applies. To change it, say “Replace the earlier retake instructions. Both hands should be bare.” If the original clip itself was wrong, supply the right clip and replace the motion guide too.
+
 Codex shows one final video per job in submission order, with links to the source and motion guide where available. Play it through. Check the face before and after a turn, look for unnatural hand or foot movements and listen for the timing of the music. You can also refresh the local dashboard and select **Jobs & videos → Play video**.
 
 | What you need | Where to look inside the studio folder |
@@ -217,6 +221,9 @@ Tell me what's done and what's waiting for me. Don't resubmit anything if its st
 | Web pages work but attachments fail | Check file URL access in the extension details. This permission can extend beyond the studio. Review its scope and decide whether to allow it. Before retrying, check the original side chat for existing attachments, drafts or receipts. |
 | A job says “Check receipt” or “Submitted” | A receipt identifies a request Muse received. Ask Codex to check the original chat and receipt before any further submission to avoid duplicate charges. Canceling a local job won't recall an order already sent to Muse. |
 | Check face | The face is obscured or hard to identify. Review this result with Codex, then decide whether to accept or cancel. The original receipt stays available. An unclear face alone does not trigger a new submission. |
+| The brief contains a file path, link or old attachment label | Attach the files separately and describe only what should appear on screen. Correct the brief before submitting it. For an older job waiting to send, ask Codex to correct the notes and keep the finished motion guide. |
+| A file is a duplicate or belongs to another job | Ask Codex to check the receipt in the original side chat. Renaming a file leaves its contents unchanged. Recheck an unclear face against the same original file. |
+| State saved but dashboard refresh failed | Ask Codex to run `node ezai.mjs refresh` and reload the page. Do not resubmit the request. |
 | Old characters are missing or the dashboard looks stale | Refresh the page and make sure you opened the original folder's `index.html`. Ask Codex to check the body references, run `node ezai.mjs refresh`, then reload the page. Preserve your original `workspace` and avoid overwriting it with an empty library. |
 | Video won't play or the motion is hard to see | Supply a playable original. If the current session can't watch the entire clip, describe the action and camera changes by timestamp or leave it pending review. |
 

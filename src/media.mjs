@@ -75,9 +75,9 @@ function binary(name, root) {
   return null;
 }
 
-function run(path, args, timeout) {
+function run(path, args, timeout, maxBuffer = 1024 * 1024) {
   const out = spawnSync(path, args, {windowsHide:true, timeout, encoding:'utf8',
-    stdio:['ignore', 'pipe', 'pipe'], maxBuffer: 1024 * 1024});
+    stdio:['ignore', 'pipe', 'pipe'], maxBuffer});
   if (out.error || out.status !== 0) throw Error('媒体工具执行失败或超时');
   return out.stdout;
 }
@@ -118,6 +118,29 @@ const formats = {
   audio: {wav:'wav', mp3:'mp3', m4a:'mov', aac:'aac', ogg:'ogg', opus:'ogg', flac:'flac'}
 };
 
+// Read the video-only clock during the existing full decode. framecrc reports
+// stream, DTS, PTS and duration, in the output time base. Never count audio
+// padding, a leading timestamp offset, or an average frame rate as picture time.
+function pictureDuration(report, fps) {
+  const base = /^#tb 0:\s*(\d+)\/(\d+)/m.exec(report);
+  if (!base || !(+base[1] > 0 && +base[2] > 0)) throw Error('无法确认视频时间基准');
+  const tick = Number(base[1]) / Number(base[2]);
+  let first, last, length, step;
+  for (const [,pts,duration] of report.matchAll(/^0,\s*-?\d+,\s*(-?\d+),\s*(\d+),/gm)) {
+    const time = Number(pts);
+    if (time < last) throw Error('视频帧时间戳异常');
+    if (time > last) step = time - last;
+    first ??= time;
+    last = time;
+    length = Number(duration);
+  }
+  // Some decoders omit the final frame's duration. Use the last observed
+  // frame interval, with a nominal single-frame period as a last resort.
+  const tail = length || step || (fps > 0 ? 1 / (fps * tick) : 0);
+  if (first === undefined || !(tail > 0)) throw Error('无法确认视频末帧时长');
+  return Number(((last - first + tail) * tick).toFixed(6));
+}
+
 export function inspect(file, kind) {
   if (!Object.hasOwn(formats, kind)) throw Error('媒体类型应为 image、video 或 audio');
   if (!localPath(file)) throw Error('只接受本地文件路径');
@@ -140,8 +163,6 @@ export function inspect(file, kind) {
   const audio = streams.find(s => s.codec_type === 'audio');
   const main = kind === 'audio' ? audio : video;
   if (!main || (kind === 'audio' && video)) throw Error('文件与指定媒体类型不符');
-  const duration = kind === 'image' ? 0 : Number(main.duration) || Number(probe.format?.duration);
-  if (kind !== 'image' && !(duration > 0 && Number.isFinite(duration))) throw Error('媒体时长无效');
   let width = video?.width ?? 0, height = video?.height ?? 0;
   if (video && !(width > 0 && height > 0)) throw Error('画面尺寸无效');
   const rotation = video?.side_data_list?.find(x => x.rotation != null)?.rotation ?? 0;
@@ -149,13 +170,21 @@ export function inspect(file, kind) {
   const [num, den] = (video?.avg_frame_rate ?? '').split('/').map(Number);
   const fps = kind === 'video' && den && num > 0 ? num / den : 0;
 
-  // Decode the entire original to the null muxer. No preview, render, or edited file is produced.
+  // wrapped_avframe passes only frame descriptors to the timing report, not
+  // raw pixels. Keep audio on its own null output so it is also fully checked.
   const maps = ['-map', '0:' + main.index];
-  if (kind === 'video' && audio) maps.push('-map', '0:' + audio.index);
+  if (kind === 'video') {
+    maps.push('-vsync','0','-enc_time_base','1:1000000','-c:v','wrapped_avframe','-f','framecrc','pipe:1');
+    if (audio) maps.push('-map', '0:' + audio.index, '-f','null','-');
+  } else maps.push('-f','null','-');
+  let report;
   try {
-    run(ffmpeg, ['-nostdin', '-v', 'error', '-xerror', '-abort_on', 'empty_output_stream',
-      '-err_detect', 'explode', ...input, ...maps, '-f', 'null', '-'], 180000);
+    report = run(ffmpeg, ['-nostdin', '-v', 'error', '-xerror', '-abort_on', 'empty_output_stream',
+      '-err_detect', 'explode', ...input, ...maps], 180000, 8 * 1024 * 1024);
   } catch { throw Error('媒体无法完整解码，文件损坏、解码超时或 FFmpeg 不可用'); }
+  const duration = kind === 'image' ? 0 : kind === 'video' ? pictureDuration(report, fps)
+    : Number(main.duration) || Number(probe.format?.duration);
+  if (kind !== 'image' && !(duration > 0 && Number.isFinite(duration))) throw Error('媒体时长无效');
   return {kind, bytes:info.size, width, height, duration, hasAudio:!!audio, fps,
     codec:main.codec_name, format:probe.format?.format_name};
 }

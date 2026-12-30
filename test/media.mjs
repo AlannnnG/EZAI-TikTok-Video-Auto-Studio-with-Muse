@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {
   existsSync, mkdtempSync, readdirSync, rmdirSync, statSync, unlinkSync, writeFileSync
 } from 'node:fs';
@@ -64,6 +65,54 @@ test('empty files and renamed text playlists cannot pass the decoder', t => {
     writeFileSync(file, '#EXTM3U\n#EXTINF:1,\nmissing.ts\n');
     assert.throws(() => inspect(file, 'video'), /无法读取|类型不符|需要先安装/);
   } finally { unlinkSync(file); }
+});
+
+test('picture time excludes a longer MKV soundtrack and initial offset, and preserves VFR gaps', t => {
+  const root = scratch(t);
+  const env = doctor(root);
+  if (!env.ok) return t.skip(env.issues.join(' '));
+  const fixtures = [
+    ['short.mkv', [], [], 1],
+    ['late.mkv', ['-itsoffset','2'], [], 1],
+    ['variable.mkv', [], ['-vf',"setpts='if(gte(N,4),PTS+8,PTS)'",'-vsync','0'], 1.8]
+  ];
+  for (const [name, start, filters, expected] of fixtures) {
+    const file = join(root, name);
+    try {
+      execFileSync(env.ffmpeg, ['-nostdin','-n','-v','error', ...start,
+        '-f','lavfi','-i','color=black:s=32x24:r=10:d=1',
+        '-f','lavfi','-i','anullsrc=r=8000:cl=mono:d=6',
+        '-c:v','ffv1','-c:a','pcm_s16le', ...filters, file], {windowsHide:true,timeout:15000});
+      const container = execFileSync(env.ffprobe, ['-v','error','-show_entries','format=duration',
+        '-of','default=nw=1:nk=1',file], {encoding:'utf8',windowsHide:true,timeout:15000});
+      assert.equal(Number(container), 6);
+      const video = inspect(file, 'video');
+      assert.equal(video.hasAudio, true);
+      assert.ok(Math.abs(video.duration - expected) < 0.001, name + ' duration ' + video.duration);
+    } finally { if (existsSync(file)) unlinkSync(file); }
+  }
+});
+
+test('a rotated silent MP4 keeps the displayed dimensions and last frame duration', t => {
+  const root = scratch(t);
+  const env = doctor(root);
+  if (!env.ok) return t.skip(env.issues.join(' '));
+  const file = join(root,'plain.mp4'), rotated = join(root,'rotated.mp4');
+  const make = args => execFileSync(env.ffmpeg, ['-nostdin','-n','-v','error',...args],
+    {windowsHide:true,timeout:15000,stdio:'pipe'});
+  try {
+    make(['-f','lavfi','-i','color=black:s=32x24:r=10:d=1','-c:v','mpeg4', file]);
+    try {
+      make(['-display_rotation:v:0','90','-i',file,'-c','copy',rotated]);
+    } catch (error) {
+      if (!/Unrecognized option.*display_rotation/i.test(String(error.stderr))) throw error;
+      make(['-i',file,'-c','copy','-metadata:s:v:0','rotate=90',rotated]);
+    }
+    const video = inspect(rotated, 'video');
+    assert.equal(video.duration, 1);
+    assert.equal(video.hasAudio, false);
+    assert.deepEqual([video.width, video.height], [24, 32]);
+  } finally { for (const path of [file,rotated]) if (existsSync(path)) unlinkSync(path); }
 });
 
 // Supply existing neutral local samples via EZAI_TEST_IMAGE, EZAI_TEST_VIDEO or

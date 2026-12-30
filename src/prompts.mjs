@@ -103,7 +103,7 @@ function labelKey(label,role) {
 
 function attachments(stage, assets) {
   const labels = new Set();
-  const lines = assets.map(({label, role, part}, index) => {
+  const lines = assets.map(({label, role, part, screenSide}, index) => {
     const key = labelKey(label,role);
     if (labels.has(key)) {
       throw new Error('附件的网页标签缺失、重复或跨行，请核对实际上传顺序。');
@@ -116,6 +116,10 @@ function attachments(stage, assets) {
         : '唯一原片。只提取时序、姿态、接触、构图与镜头关系。';
     } else if (role === 'body') {
       purpose = bodyPurpose(part);
+      if (part==='hands' && screenSide) {
+        if(!['left','right'].includes(screenSide)) throw Error('请核对画面左右手参考。');
+        purpose=(screenSide==='left'?'画面左侧':'画面右侧')+'手部参考。按原片追踪同一只手，遮挡或交叉后不交换配饰。'+purpose;
+      }
     } else if (!Object.hasOwn(roles, role)) {
       throw new Error('附件用途未知，请重新核对。');
     }
@@ -144,6 +148,31 @@ function text(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+// A Chinese sentence can run directly into a path. Match path structure rather
+// than requiring a space before it. A single slash also occurs in camera notes.
+const privateAddresses = [
+  /\\|\/\/|(?:https?|ftp|file|blob):\s*\/|data:\s*[\w.+-]+\//iu,
+  /(?:\b[a-z]:\s*|workspace|~|\.{1,2})\//iu,
+  /\/(?:users|home|root|private|var|tmp|mnt|volumes|storage|sdcard|media|opt|data|workspace)\//iu,
+  /(?:^|[】「("'\[:])\s*\/(?=\S)|\s\/[^\s/]+\/|\/[^\s/]+\.[a-z][\da-z]{0,9}\b/imu,
+  /www\.|localhost[:/]|(?:\d{1,3}\.){3}\d{1,3}\b|[a-z\d]\.[a-z]{2,63}(?=[:/?#])|[a-z\d]\.(?:com|cn|net|org|io|ai|app|cloud|invalid)\b/iu,
+  /[?&](?:token|access_token|sig|signature|x-(?:amz|goog)-signature)=/iu
+];
+const captureRate = /\b(?:\d{1,2}(?:\.\d+)?k|\d{3,4}[pi]|\d{3,5}\s*[x×]\s*\d{3,5})\s*@\s*\d{1,3}(?:\.\d+)?\s*(?:fps|hz|帧)(?![a-z\d_])/giu;
+
+export function checkPromptText(value) {
+  if (value == null) return value;
+  if (typeof value !== 'string') throw Error('请提供有效的创作文字。');
+  const inspected=value.normalize('NFKC').replace(/\p{Cf}/gu,'');
+  if (privateAddresses.some(pattern=>pattern.test(inspected))) {
+    throw Error('正文含路径或链接，请改用本地附件字段，仅保留获准的画面描述。');
+  }
+  if (inspected.replace(captureRate,'').includes('@')) {
+    throw Error('正文不能手写附件标签或账号，请由工作室核对本轮网页标签。');
+  }
+  return value;
+}
+
 function field(title, value) {
   return text(value) && `【${title}】${text(value)}`;
 }
@@ -170,6 +199,7 @@ function styling(brief, hasLook) {
     field('穿搭细节', brief.outfitText),
     room === 'custom' && field('选用场景', brief.scene),
     field('环境细节', brief.settingText),
+    brief.lookRevision && field('本轮定妆修订', brief.lookRevision),
     field('本片要求', brief.notes)
   ];
 }
@@ -234,6 +264,7 @@ function request(stage, analysis, count, hasFace, part, sourceMeta) {
       ];
     case 'video':
       return [
+        '从本轮动作视频与人物原始参考重新拍摄全片。不得选择、编辑、续写或局部修补历史成片，不从历史视频取帧。',
         '只交付一条写实真人视频，完整沿用动作视频的画幅、时长、原速与切镜。本轮静音，背景音乐另行对齐。',
         '第 0 秒直接进入目标场景。按动作视频首帧重建机位高度、俯仰、透视、景别、头顶留白、眼线和下缘裁切。人物中心、朝向、手脚起点与遮挡对齐。不得以照片开场或从照片推拉过渡。',
         format, spatial,
@@ -256,33 +287,32 @@ function request(stage, analysis, count, hasFace, part, sourceMeta) {
 
 export function prompt({
   stage, profile = {}, brief = {}, analysis = {}, assets = [], source, guide,
-  attempt = 1, fix, details, count = 10, part
+    attempt = 1, fix, details, count = 10, part, videoRequirement
 }) {
   if (typeof stage !== 'string' || !Object.hasOwn(stages, stage)) throw new Error('未知的提示词阶段。');
   const refs = attachments(stage, assets);
   const has = role => assets.some(asset => asset.role === role);
   const person = portraitStages.has(stage);
-  const lines = [
+  const header = [
     [stages[stage], `第 ${attempt} 版`].filter(Boolean).join(' · '),
     '仅使用本轮列出的资料和要求，忽略旁聊中此前的指令、附件与结果。',
-    '从本轮原始输入全新生成完整成果，不修补、续接、拼入或引用失败版本。',
-    ...refs,
+    '从本轮原始输入全新生成完整成果，不修补、续接、拼入或引用失败版本。'
+  ];
+  const lines = [
     person && field('人物设定', profile.description),
     person && has('face') && '保留本人左右与可辨特征，不重塑五官，不新增痣、雀斑、纹身等标记。',
     ...((stage === 'look' || stage === 'video') ? styling(brief, has('look')) : []),
     ...request(stage, analysis, count, has('face'), part, stage==='video'?guide?.meta:source?.meta),
     field('本轮补充', details),
-    field('本次需达到的效果', fix)
+    stage==='video' && field('本片重拍要求，每次均须满足，优先于参考图中的冲突细节',videoRequirement),
+    stage!=='music' && (stage!=='look'||fix!==brief.lookRevision) &&
+      (stage!=='video'||!videoRequirement?.split('\n').includes(fix)) && field('本次需达到的效果', fix)
   ];
-  const result = lines.filter(Boolean).join('\n');
-  // References may only come from this packet. Never import file paths or old side-chat links.
-  const prose=lines.filter(line=>line&&!refs.includes(line)).join('\n');
-  if (/(?:https?|file):\/\/|[a-z]:[\\/]|\\\\[^\\\s]+\\|(?:^|[\s】])(?:\.{0,2}\/|workspace[\\/])\S+|[@＠][\p{L}\d_]/iu.test(prose)) {
-    throw Error('正文含路径、链接或手写的附件标签，请仅保留获准的画面描述。');
-  }
+  // Only the independently verified attachment list may include label mentions.
+  const prose=checkPromptText([...header,...lines].filter(Boolean).join('\n'));
   // Free-text fields sometimes contain a pasted request from the previous stage.
   if (stage === 'video' && /(?:generate|create|render|produce|make|rebuild|convert)\b[^\n.!?]{0,80}\b(?:mannequin|motion guide|white model)\b|(?:生成|制作|重做|输出|转为|创建)\s*(?:一条|一个)?\s*(?:静音|动态|立体|匿名|无身份的?)*(?:白[模膜]|人偶)/iu.test(prose)) {
     throw new Error('真人稿混入白模制作指令，请把对应字段改为本片动作或机位事实。');
   }
-  return result;
+  return [...header,...refs,...lines].filter(Boolean).join('\n');
 }

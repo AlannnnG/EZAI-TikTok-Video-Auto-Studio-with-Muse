@@ -32,13 +32,25 @@ const covers=key=>Object.hasOwn(coverage,key)?coverage[key]:[key];
 export function bodyFolder(part) {
   return (sections.find(([,keys])=>keys.includes(covers(part)[0]))??sections[0])[0];
 }
+// Keep original indices stable for old profiles. A photo can be present on
+// disk and still be ineligible for the ten-image everyday library.
+export function dailyIndices(c) {
+  const used=new Set([c.face,...c.body,...(c.beauty??[]),...(c.wardrobe??[]),...(c.scenes??[])].map(a=>a?.hash));
+  const indices=[];
+  c.daily.forEach((a,i)=>{
+    if(!a.hash || used.has(a.hash)) return;
+    used.add(a.hash);
+    indices.push(i);
+  });
+  return indices;
+}
 export function progress(c) {
   const found=new Set();
   if(c.approved && c.face && c.front===true) found.add('faceFront');
   for(const ref of c.body) for(const key of covers(ref.part)) found.add(key);
   const bodyMissing=[...names.keys()].filter(k=>!found.has(k));
   const bodyReady=!!(c.approved && c.face && !bodyMissing.length);
-  const dailyCount=c.daily.length;
+  const dailyCount=dailyIndices(c).length;
   return {approved:c.approved,bodyReady,bodyMissing,dailyCount,ready:bodyReady && dailyCount>=10};
 }
 export function bodyPlan(c,language) {

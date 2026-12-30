@@ -50,7 +50,7 @@ function fixture(t) {
     return run('pack', {id});
   }
   const inputs = p => ({id:p.id, thread:p.thread, seal:p.seal, names:p.assets.map(a => a.name),
-    body:p.body, authorized:true, clean:true});
+    body:p.body, authorized:true, clean:true,labels:p.assets.map(a=>a.label),mode:'new',selectedResult:null});
   function submit(id) {
     const p = packet(id);
     assert.equal(run('arm', inputs(p)).clickOnce, true);
@@ -79,7 +79,7 @@ function fixture(t) {
       brief:{outfit:'auto', setting:'random', reviewLook:false,reviewGuide:false, retry:true, ...brief}, ...extra};
   }
   const order = (...args) => run('order', orderData(...args)).accepted[0].id;
-  const video = (id, file = sample('video')) => receive(submit(id), {face:'pass', limbs:'pass', file});
+  const video = (id, file = sample('video')) => receive(submit(id), {face:'pass', limbs:'pass', requirements:'pass', file});
   return {run, raw, path, read, sample, images, info, profile, connect, login, packet, inputs, submit,
     receive, create, approve, request, ready, orderData, order, video};
 }
@@ -189,7 +189,7 @@ test('all eight review and retry combinations respect independent stops and firs
     assert.equal(guide.status,reviewGuide?'review':'ready');
     if(reviewGuide)run('decide',{id,accept:true});
     assert.equal(info(id).stage,'video');
-    const video=receive(submit(id),{face:'fail',limbs:'pass',reason:'identity mismatch',usable:'false'});
+    const video=receive(submit(id),{face:'fail',limbs:'pass',file:sample('video'),reason:'identity mismatch',usable:'false'});
     assert.equal(video.status,retry?'ready':'paused');
     assert.equal(video.attempt,1);
     run('cancel',{id,confirm:true});
@@ -286,6 +286,197 @@ test('redo uses the original request even after a rejected portrait and delivere
   assert.notEqual(last.final,first.final);
   assert.equal(run('cleanup',{id,confirm:true}).removed.length,3);
   assert.ok(fs.existsSync(path(last.final)));
+});
+
+test('retake: a delivered clip cannot become a source, guide, or renamed input in a different order', t=>{
+  const {login,ready,order,run,info,receive,submit,video,sample,path}=fixture(t);
+  login();ready();
+  const id=order();
+  receive(submit(id),{file:sample('video')});
+  video(id);
+  receive(submit(id),{file:sample('video',6,true)});
+  run('deliver',{id,played:true});
+  const job=info(id);
+  for(const clip of [job.video,job.final]){
+    const copy=sample('video');
+    fs.copyFileSync(path(clip.path),path(copy));
+    assert.throws(()=>order({},{source:copy,analysis:{framing:'wide',timeline:'turn',camera:'fixed',ranges:[[0,6]]}}),/original|generated/i);
+    assert.throws(()=>order({},{guide:copy}),/guide/);
+  }
+  assert.equal(run('status').slots,3);
+  assert.equal(info(order({},{guide:job.guide.path})).status,'check');
+});
+
+test('retake: user correction survives other failures, and the previous video cannot be selected',t=>{
+  const {login,ready,order,run,info,receive,submit,video,sample,packet,inputs,images}=fixture(t);
+  login();ready();
+  const id=order({reviewLook:true});
+  receive(submit(id),{file:sample()});
+  run('decide',{id,accept:true});
+  receive(submit(id),{file:sample('video')});
+  video(id);
+  run('sound',{id,silent:true,confirm:true});
+  run('deliver',{id,played:true});
+  const old=info(id), reason='按画面左右，左侧全程不戴戒指，右侧保留原戒指';
+  run('redo',{id,authorized:true,reason,retry:true,hands:images(2),omitLook:true});
+  const p=packet(id);
+  assert.deepEqual(p.assets.map(x=>x.part??x.role),['guide','face','hands','hands','daily']);
+  assert.equal(p.assets[0].hash,old.guide.hash);
+  assert.ok(!p.assets.some(a=>[old.video.hash,old.final.hash,old.look.hash].includes(a.hash)));
+  assert.ok(p.body.includes(reason));
+  assert.match(p.body,/画面左侧/);
+  for(const patch of [{mode:'edit'},{mode:undefined},{selectedResult:old.video.path},{selectedResult:undefined},{labels:undefined}]){
+    assert.throws(()=>run('arm',{...inputs(p),...patch}),/new generation|labels/i);
+  }
+  assert.equal(info(id).attempt,0);
+  const first=submit(id);
+  const checks={face:'pass',limbs:'pass',file:sample('video')};
+  assert.throws(()=>receive(first,checks),/requirements/);
+  assert.equal(receive(first,{...checks,requirements:'unknown',reason:'hand hidden'}).status,'requirements');
+  assert.throws(()=>receive(first,{...checks,file:sample('video'),requirements:'pass'}),/same file/);
+  assert.equal(receive(first,{...checks,requirements:'fail',reason:'bare fingers',usable:true}).status,'ready');
+  const second=submit(id);
+  assert.throws(()=>receive(second,{...checks,requirements:'pass'}),/Rejected/);
+  receive(second,{...checks,file:sample('video'),limbs:'fail',requirements:'pass',reason:'natural wrist'});
+  const retry=packet(id);
+  assert.ok(retry.body.includes(reason));
+  assert.match(retry.body,/natural wrist/);
+  assert.deepEqual(retry.assets,p.assets);
+  assert.equal(video(id).stage,'music');
+});
+
+test('retake: a failed explicit requirement never moves to music even with usable true',t=>{
+  const {login,ready,order,receive,submit,sample,info,run}=fixture(t);
+  login();ready();
+  for(const specific of [true,false]){
+    const id=order({retry:false,notes:specific?'左侧不戴戒指':''});
+    receive(submit(id),{file:sample('video')});
+    const data={file:sample('video'),face:'pass',limbs:'pass',reason:'left fingers bare',usable:true};
+    const response=receive(submit(id),{...data,...(specific?{requirements:'fail'}:{verdict:'fail'})});
+    assert.equal(response.status,'paused');
+    assert.equal(response.stage,'video');
+    assert.equal(info(id).video,undefined);
+    assert.throws(()=>run('pack',{id}),/paused/);
+  }
+});
+
+test('retake: a visual rejection before delivery returns to the verified guide, never to audio editing',t=>{
+  const {login,ready,order,run,info,receive,submit,video,sample,packet}=fixture(t);
+  login();ready();
+  for(const withMusic of [false,true]){
+    const id=order();
+    receive(submit(id),{file:sample('video')});
+    video(id);
+    assert.throws(()=>run('amend',{id,fix:'remove a ring',confirm:true}),/redo/);
+    const redo=()=>run('redo',{id,authorized:true,reason:'no ring on screen left'});
+    if(withMusic){
+      const ref=submit(id);
+      assert.throws(redo,/pending|original|completed/);
+      receive(ref,{file:sample('video',6,true)});
+    }
+    const old=info(id);
+    assert.equal(redo().stage,'video');
+    assert.ok(!info(id).awaitDelivery);
+    assert.throws(()=>run('deliver',{id,played:true}),/playback/);
+    const p=packet(id);
+    assert.equal(p.assets[0].hash,old.guide.hash);
+    assert.ok(!p.assets.some(a=>a.hash===old.video.hash||a.hash===old.music?.hash));
+    assert.equal(info(id).retry,false);
+    assert.equal(video(id).stage,'music');
+    assert.notEqual(packet(id).assets[0].hash,old.video.hash);
+  }
+});
+
+test('retake: music cannot send the selected take with a visual rewrite or a stale video file',t=>{
+  const {login,ready,order,run,info,receive,submit,video,sample,packet,path}=fixture(t);
+  login();ready();
+  const id=order();
+  receive(submit(id),{file:sample('video')});
+  video(id);
+  receive(submit(id),{file:sample('video',6,false)});
+  const resume={id,authorized:true,newRound:true,fix:'remove the ring'};
+  assert.throws(()=>run('resume',resume),/audio only/);
+  run('resume',{...resume,audioOnly:true});
+  assert.doesNotMatch(packet(id).body,/remove the ring/);
+  const other=order();
+  receive(submit(other),{file:sample('video')});
+  video(other);
+  const file=path('workspace/state.json');
+  const state=JSON.parse(fs.readFileSync(file,'utf8'));
+  state.jobs[0].video=info(other).video;
+  fs.writeFileSync(file,JSON.stringify(state));
+  assert.throws(()=>packet(id),/current performance/);
+});
+
+test('retake: a newly discovered detail survives a different defect on the next attempt',t=>{
+  const {login,ready,order,receive,submit,sample,packet}=fixture(t);
+  login();ready();
+  const id=order();
+  receive(submit(id),{file:sample('video')});
+  const checks={face:'pass',limbs:'pass'};
+  const reason='画面左侧的手全程无戒指';
+  receive(submit(id),{...checks,requirements:'fail',file:sample('video'),reason});
+  assert.equal(packet(id).checkRequirements,true);
+  receive(submit(id),{...checks,limbs:'fail',requirements:'pass',file:sample('video'),reason:'手腕自然'});
+  const p=packet(id);
+  assert.ok(p.body.includes(reason));
+  assert.match(p.body,/手腕自然/);
+  const ref=submit(id), file=sample('video');
+  assert.throws(()=>receive(ref,{...checks,file}),/requirements/);
+  assert.equal(receive(ref,{...checks,file,requirements:'pass'}).stage,'music');
+});
+
+test('retake: a pending detail cannot disappear during rechecking of the same file',t=>{
+  const {login,ready,order,receive,submit,sample}=fixture(t);
+  login();ready();
+  const id=order();
+  receive(submit(id),{file:sample('video')});
+  const ref=submit(id), data={face:'pass',limbs:'pass',file:sample('video')};
+  assert.equal(receive(ref,{...data,requirements:'unknown',reason:'ring hidden'}).status,'requirements');
+  assert.throws(()=>receive(ref,data),/requirements/);
+  assert.equal(receive(ref,{...data,face:'unknown',reason:'face hidden'}).status,'identity');
+  assert.throws(()=>receive(ref,data),/requirements/);
+  assert.equal(receive(ref,{...data,requirements:'pass'}).stage,'music');
+});
+
+test('retake: later requests add to the confirmed details unless the user replaces them',t=>{
+  const {login,ready,order,run,receive,submit,video,sample,packet}=fixture(t);
+  login();ready();
+  const id=order();
+  receive(submit(id),{file:sample('video')});
+  const redo=(reason,extra={})=>{
+    video(id);
+    run('sound',{id,silent:true,confirm:true});
+    run('deliver',{id,played:true});
+    run('redo',{id,authorized:true,reason,...extra});
+    return packet(id).body;
+  };
+  redo('screen left bare');
+  const second=redo('keep the right ring');
+  assert.match(second,/screen left bare/);
+  assert.match(second,/keep the right ring/);
+  const changed=redo('both hands bare',{replaceRequirements:true});
+  assert.match(changed,/both hands bare/);
+  assert.doesNotMatch(changed,/keep the right ring/);
+});
+
+test('retake: selecting a prior result blocks guide, outfit and soundtrack submissions too',t=>{
+  const {login,ready,order,run,receive,submit,video,sample,packet,inputs,info}=fixture(t);
+  login();ready();
+  const id=order({reviewLook:true});
+  function check(){
+    const p=packet(id);
+    for(const changes of [{mode:'edit'},{selectedResult:'previous'},{mode:undefined},{labels:undefined}])
+      assert.throws(()=>run('arm',{...inputs(p),...changes}),/new generation|labels/i);
+    assert.equal(info(id).attempt,0);
+  }
+  check();
+  receive(submit(id),{file:sample()});
+  run('decide',{id,accept:true});
+  check();
+  receive(submit(id),{file:sample('video')});
+  video(id);
+  check();
 });
 
 test('setup requires an empty side chat, explicit consent and the current attachment echo', t => {
@@ -504,7 +695,7 @@ test('first attempt plus two retries covers both blocked prompts and rejected ou
   for (let n = 1; n <= 3; n++) {
     const p = packet(id);
     assert.deepEqual(p.assets.map(a => a.hash), [source]);
-    const response = receive(submit(id), {blocked:true, reason:'revise scene ' + n});
+    const response = run('result',{...submit(id),blocked:true, reason:'revise scene ' + n});
     assert.equal(response.attempt, n);
     assert.equal(response.status, n < 3 ? 'ready' : 'paused');
   }
@@ -515,12 +706,13 @@ test('first attempt plus two retries covers both blocked prompts and rejected ou
   assert.equal(info(id).attempt, 0);
   receive(submit(id), {file:sample('video')});
   const first = submit(id);
-  assert.equal(receive(first, {face:'unknown', reason:'obscured'}).status, 'identity');
+  assert.throws(()=>receive(first,{face:'unknown',reason:'obscured'}),/file/);
+  assert.equal(receive(first, {face:'unknown', file:sample('video'), reason:'obscured'}).status, 'identity');
   assert.throws(()=>run('pack',{id}),/identity/);
   assert.throws(()=>receive({...first,receipt:'wrong'},{face:'pass',limbs:'pass'}),/Wrong receipt/);
   assert.equal(receive(first, {face:'fail', limbs:'pass', reason:'identity mismatch'}).status, 'ready');
-  assert.equal(receive(submit(id), {face:'pass', limbs:'fail', reason:'hand overlap'}).status, 'ready');
-  const last = receive(submit(id), {face:'fail', limbs:'fail', reason:'identity mismatch'});
+  assert.equal(receive(submit(id), {face:'pass', limbs:'fail', file:sample('video'), reason:'hand overlap'}).status, 'ready');
+  const last = receive(submit(id), {face:'fail', limbs:'fail', file:sample('video'), reason:'identity mismatch'});
   assert.equal(last.status, 'paused');
   assert.equal(last.attempt, 3);
   assert.throws(() => run('pack', {id}), /paused/);
@@ -554,7 +746,7 @@ test('order, reload, guide, performance, retry and audio respect a trimmed two-s
   const changed=run('pack',{id,labels});
   assert.notEqual(live.seal,changed.seal);
   assert.throws(()=>run('arm',{...inputs(live),labels}),/latest packet/);
-  receive(submit(id),{face:'pass',limbs:'fail',reason:'肘部连续'});
+  receive(submit(id),{face:'pass',limbs:'fail',file:sample('video'),reason:'肘部连续'});
   const retry=packet(id);
   assert.deepEqual(retry.assets,live.assets);
   assert.match(retry.body,/3\.5–4\.75s/);
@@ -631,6 +823,266 @@ test('a supplied guide skips generation and requires a source before any regener
   assert.equal(info(second).final.hash, info(second).video.hash);
 });
 
+test('audit: a pending identity review owns its clip across jobs and restarts',t=>{
+  const {login,ready,order,submit,receive,sample,path,info}=fixture(t);
+  login();
+  ready('A01');
+  const a=order();
+  receive(submit(a),{file:sample('video')});
+  const original=submit(a), file=sample('video'), copy=sample('video');
+  fs.copyFileSync(path(file),path(copy));
+  assert.equal(receive(original,{file,face:'unknown',reason:'face partly covered'}).status,'identity');
+  ready('B02');
+  const b=order();
+  receive(submit(b),{file:sample('video')});
+  const other=submit(b), checks={face:'pass',limbs:'pass'};
+  assert.throws(()=>receive(other,{...checks,file:copy}),/another job/);
+  assert.throws(()=>receive(original,{...checks,file:sample('video')}),/same file/);
+  assert.equal(info(a).status,'identity');
+  assert.equal(info(b).status,'submitted');
+  assert.equal(receive(original,{...checks,file:copy}).stage,'music');
+  assert.equal(receive(other,{...checks,file:sample('video')}).stage,'music');
+});
+
+test('audit: the original is never a generated performance even at identical duration',t=>{
+  const {login,ready,order,submit,receive,sample,info,path}=fixture(t);
+  login();ready();
+  const source=sample('video',6), file=sample('video',6);
+  fs.copyFileSync(path(source),path(file));
+  const id=order({},{source,analysis:{framing:'wide',timeline:'turn',camera:'fixed',ranges:[[0,6]]}});
+  receive(submit(id),{file:sample('video')});
+  const ref=submit(id), checks={face:'pass',limbs:'pass'};
+  assert.throws(()=>receive(ref,{...checks,file}),/input/);
+  assert.equal(info(id).status,'submitted');
+  assert.equal(receive(ref,{...checks,file:sample('video')}).stage,'music');
+});
+
+test('audit: rejected files cannot become new results after automatic retries',t=>{
+  const {login,ready,order,submit,receive,sample,info}=fixture(t);
+  login();ready();
+  const id=order(), bad=sample('video');
+  receive(submit(id),{verdict:'fail',file:bad,reason:'wrong motion'});
+  assert.equal(info(id).history.at(-1).output,undefined);
+  const second=submit(id);
+  assert.throws(()=>receive(second,{file:bad}),/Rejected/);
+  receive(second,{file:sample('video')});
+  const file=sample('video');
+  receive(submit(id),{face:'fail',limbs:'pass',file,reason:'different face'});
+  const next=submit(id);
+  assert.throws(()=>receive(next,{file,face:'pass',limbs:'pass'}),/Rejected/);
+  assert.equal(receive(next,{file:sample('video'),face:'pass',limbs:'pass'}).stage,'music');
+});
+
+test('audit: contradictory receipts do not unlock a second attempt',t=>{
+  const {login,ready,order,run,packet,inputs,info}=fixture(t);
+  login();ready();
+  const id=order({retry:false}), p=packet(id);
+  run('arm',inputs(p));
+  const data={id,thread:p.thread,notSent:true,evidence:'empty history'};
+  for(const patch of [{receipt:'already-submitted'},{blocked:true},{notSent:'true',receipt:'another'}]){
+    assert.throws(()=>run('receipt',{...data,...patch}),/receipt|conflict|blocked/i);
+    assert.equal(info(id).status,'uncertain');
+    assert.equal(info(id).attempt,1);
+    assert.throws(()=>run('pack',{id}),/uncertain/);
+  }
+  assert.equal(run('receipt',{id,thread:p.thread,receipt:'real-receipt'}).status,'submitted');
+});
+
+test('audit: imported makeup images cannot count toward the ten daily photos',t=>{
+  const {login,create,approve,run,sample,images,request,submit,receive,profile}=fixture(t);
+  login();
+  create('A01',{face:sample()});
+  approve('A01');
+  const makeup=images(8);
+  run('add',{role:'beauty',files:makeup,confirm:true});
+  const ref=submit(request('A01','daily',{ten:true}));
+  assert.throws(()=>receive(ref,{files:[...makeup,...images(2)]}),/Duplicate|already used/);
+  assert.equal(profile('A01').daily.length,0);
+  assert.equal(profile('A01').ready,false);
+  receive(ref,{files:images(10)});
+  assert.equal(profile('A01').ready,true);
+});
+
+test('audit: validate the future video prompt before placing a guide order',t=>{
+  const {login,ready,run,raw,orderData}=fixture(t);
+  login();ready();
+  const formId=run('brief').formId;
+  for(const notes of ['请制作动态白模','见workspace/inbox/photo.png','@Image1']){
+    assert.throws(()=>raw('order',{formId,...orderData({notes})}),/白模|路径|标签/);
+    assert.equal(run('status').slots,3);
+  }
+  const data=orderData();
+  data.analysis.expression='请生成白模';
+  assert.throws(()=>raw('order',{formId,...data}),/白模/);
+  assert.equal(raw('order',{formId,...orderData()}).accepted.length,1);
+});
+
+test('audit: a revised look replaces the old clothing and keeps the chosen room',t=>{
+  const {login,ready,run,order,packet,submit,receive,sample}=fixture(t);
+  login();ready();
+  const blue=sample();
+  const id=order({outfit:'custom',outfitText:'蓝外套',setting:'custom',reviewLook:true},
+    {outfits:[blue],rooms:[sample()]});
+  const prior=packet(id).assets;
+  const hash=role=>prior.find(a=>a.role===role).hash;
+  receive(submit(id),{file:sample()});
+  run('decide',{id,accept:false,reason:'改成灰外套',changes:{outfitText:'灰外套',outfits:[sample()]}});
+  function check(){
+    const {assets,body}=packet(id);
+    assert.doesNotMatch(body,/蓝外套/);
+    assert.match(body,/灰外套/);
+    assert.notEqual(assets.find(a=>a.role==='outfit').hash,hash('outfit'));
+    assert.equal(assets.find(a=>a.role==='scene').hash,hash('scene'));
+  }
+  check();
+  const ref=submit(id);
+  assert.throws(()=>receive(ref,{file:blue}),/previous input/);
+  receive(ref,{file:sample()});
+  run('decide',{id,accept:true});
+  receive(submit(id),{file:sample('video')});
+  check();
+});
+
+test('audit: legacy free-text corrections cannot revive old styling in the video',t=>{
+  const {login,ready,run,order,packet,submit,receive,sample}=fixture(t);
+  login();ready();
+  const id=order({outfit:'custom',outfitText:'blue jacket',reviewLook:true},{outfits:[sample()]});
+  receive(submit(id),{file:sample()});
+  run('decide',{id,accept:false,reason:'grey jacket'});
+  receive(submit(id),{file:sample()});
+  run('decide',{id,accept:true});
+  receive(submit(id),{file:sample('video')});
+  const {body,assets}=packet(id);
+  assert.doesNotMatch(body,/blue jacket/);
+  assert.match(body,/grey jacket/);
+  assert.ok(!assets.some(a=>a.role==='outfit'));
+});
+
+test('audit: older mixed photo libraries retain their files but only request missing daily photos',t=>{
+  const {login,ready,run,images,profile,request,packet,submit,receive,order,path}=fixture(t);
+  login();ready();
+  run('add',{role:'beauty',files:images(8),confirm:true});
+  const file=path('workspace/state.json');
+  const state=JSON.parse(fs.readFileSync(file,'utf8'));
+  const c=state.characters[0];
+  c.daily=[...c.beauty.map(a=>({...a,role:'daily'})),...c.daily.slice(0,2)];
+  fs.writeFileSync(file,JSON.stringify(state));
+  assert.equal(run('body').dailyNeeded,8);
+  assert.equal(profile('A01').ready,false);
+  const id=request('A01','daily',{ten:true});
+  assert.match(packet(id).body,/8 张/);
+  receive(submit(id),{files:images(8)});
+  assert.equal(run('body').dailyNeeded,0);
+  assert.equal(profile('A01').daily.length,18);
+  assert.throws(()=>order({},{daily:[0]}),/distinct everyday/);
+  const look=packet(order({reviewLook:true}));
+  assert.equal(look.assets.find(x=>x.role==='daily').hash,c.daily[8].hash);
+});
+
+test('audit: preview revisions respect a manual stop and invalidate only replaced inputs',t=>{
+  const {login,ready,run,order,packet,submit,receive,sample,info,inputs}=fixture(t);
+  login();ready();
+  const id=order({reviewLook:true,retry:false,outfit:'custom',outfitText:'blue jacket'},
+    {outfits:[sample()]});
+  const before=packet(id);
+  receive(submit(id),{file:sample()});
+  assert.throws(()=>run('decide',{id,accept:true,changes:{outfitText:'grey jacket'}}),/rejected/);
+  run('decide',{id,accept:false,reason:'hand position',keepStyle:true});
+  assert.equal(info(id).status,'paused');
+  assert.equal(info(id).references.find(r=>r.role==='outfit').hash,before.assets.find(a=>a.role==='outfit').hash);
+  const changes={outfitText:'grey jacket'};
+  assert.throws(()=>run('resume',{id,authorized:true,fix:'grey jacket',changes}),/Limit/);
+  run('resume',{id,authorized:true,fix:'grey jacket',changes,newRound:true});
+  const grey=packet(id);
+  assert.ok(!grey.assets.some(a=>a.role==='outfit'));
+  run('amend',{id,confirm:true,changes:{outfitText:'red jacket'}});
+  assert.throws(()=>run('arm',inputs(grey)),/latest packet/);
+  assert.doesNotMatch(packet(id).body,/grey|blue/);
+  assert.match(packet(id).body,/red jacket/);
+  assert.equal(info(id).attempt,0);
+  const ref=submit(id);
+  assert.throws(()=>run('amend',{id,confirm:true,changes:{notes:'late'}}),/unsent draft/);
+  receive(ref,{file:sample()});
+  run('decide',{id,accept:true});
+  assert.throws(()=>run('amend',{id,confirm:true,changes:{outfitText:'green'}}),/confirmed look/);
+});
+
+test('audit: repair an older video brief in place without replacing the guide or its receipt',t=>{
+  const {login,ready,run,order,packet,submit,receive,sample,info,path}=fixture(t);
+  login();ready();
+  const id=order();
+  receive(submit(id),{file:sample('video')});
+  const file=path('workspace/state.json');
+  const state=JSON.parse(fs.readFileSync(file,'utf8'));
+  state.jobs[0].brief.notes='制作白模';
+  fs.writeFileSync(file,JSON.stringify(state));
+  assert.throws(()=>packet(id),/白模/);
+  const amend=changes=>run('amend',{id,confirm:true,changes});
+  assert.throws(()=>amend({notes:'参考workspace/private/notes.txt'}),/路径/);
+  assert.throws(()=>amend({retry:true}),/editable/);
+  assert.equal(info(id).brief.notes,'制作白模');
+  amend({notes:'窗边侧光'});
+  assert.match(packet(id).body,/窗边侧光/);
+  assert.deepEqual(info(id).history,state.jobs[0].history);
+  assert.equal(info(id).guide.hash,state.jobs[0].guide.hash);
+});
+
+test('audit: a bad correction never removes an approved delivery or a pending guide review',t=>{
+  const {login,ready,run,order,submit,receive,sample,video,info}=fixture(t);
+  login();ready();
+  const id=order({reviewGuide:true});
+  receive(submit(id),{file:sample('video')});
+  assert.throws(()=>run('decide',{id,accept:false,reason:'图在workspace/shared/shot.jpg'}),/路径/);
+  assert.equal(info(id).status,'review');
+  run('decide',{id,accept:true});
+  video(id);
+  run('sound',{id,silent:true,confirm:true});
+  const delivered=run('deliver',{id,played:true});
+  assert.throws(()=>run('redo',{id,authorized:true,reason:'生成白模'}),/白模/);
+  assert.equal(info(id).final.path,delivered.final);
+  assert.equal(info(id).status,'done');
+});
+
+test('audit: refresh can recover a stale dashboard before browser setup',t=>{
+  const {run,path,read}=fixture(t);
+  const file=path('workspace/dashboard.js');
+  fs.mkdirSync(file,{recursive:true});
+  const form=run('brief');
+  assert.match(form.dashboardWarning,/refresh/);
+  fs.rmdirSync(file);
+  assert.deepEqual(run('refresh').openForms,[form.formId]);
+  assert.match(read('workspace/dashboard.js'),/window.EZAI/);
+});
+
+test('audit: only a valid existing guide can be reused in a new order',t=>{
+  const {login,ready,order,receive,submit,sample}=fixture(t);
+  login();ready();
+  const id=order(), rejected=sample('video'), guide=sample('video');
+  receive(submit(id),{verdict:'fail',file:rejected,reason:'wrong framing'});
+  assert.throws(()=>order({},{guide:rejected}),/Rejected/);
+  assert.throws(()=>order({},{guide,source:guide}),/must differ/);
+  receive(submit(id),{file:guide});
+  const file=sample('video');
+  receive(submit(id),{face:'unknown',file,reason:'blurred'});
+  assert.throws(()=>order({},{guide:file}),/unresolved/);
+  const second=order({},{guide});
+  assert.throws(()=>receive({id:second,receipt:'other-order'},{file}),/supplied guide/);
+  assert.equal(receive({id:second},{}).stage,'video');
+});
+
+test('audit: invalid status flags and blank attachment labels cannot change the submission',t=>{
+  const {login,ready,order,packet,inputs,run,submit,receive,sample,info}=fixture(t);
+  login();ready();
+  const id=order();
+  assert.throws(()=>run('arm',{...inputs(packet(id)),labels:[null]}),/label/);
+  const ref=submit(id), file=sample('video');
+  for(const patch of [{blocked:'false'},{failed:true,blocked:true},{stop:'false'},{blocked:true}]){
+    assert.throws(()=>receive(ref,{...patch,file,reason:'test'}),/flag|conflict/i);
+    assert.equal(info(id).status,'submitted');
+  }
+  assert.equal(receive(ref,{file}).stage,'video');
+});
+
 test('a returned clip cannot be confused with input media or another job output', t => {
   const {login, ready, order, sample, submit, receive, info, video} = fixture(t);
   login();
@@ -679,11 +1131,11 @@ test('duration and soundtrack checks prevent premature delivery and release the 
 });
 
 test('without automatic retry, a failed attempt pauses and never submits again on refresh', t => {
-  const {run, login, ready, order, submit, receive, info} = fixture(t);
+  const {run, login, ready, order, submit, receive, info, sample} = fixture(t);
   login();
   ready();
   const id = order({retry:false});
-  const failed = receive(submit(id), {verdict:'fail', reason:'lost a movement'});
+  const failed = receive(submit(id), {verdict:'fail', file:sample('video'), reason:'lost a movement'});
   assert.equal(failed.status, 'paused');
   assert.equal(run('refresh').next[0].status, 'paused');
   assert.equal(info(id).history.length, 1);
